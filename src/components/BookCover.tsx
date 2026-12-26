@@ -28,7 +28,7 @@ export function BookCover({ book, size = "M", className = "" }: Props) {
     <div
       className={`book-shadow relative aspect-[2/3] overflow-hidden rounded-[2px_4px_4px_2px] bg-[var(--paper-sunk)] ${className}`}
     >
-      {(!showImage || loaded !== src) && <ClothCover title={book.title} authors={book.authors} />}
+      <ClothCover title={book.title} authors={book.authors} />
       {showImage && (
         <img
           src={src}
