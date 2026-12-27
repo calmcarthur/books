@@ -9,6 +9,7 @@ import path from "path";
 import {
   fetchDescription,
   matchScore,
+  searchableTitle,
   searchOpenLibrary,
 } from "../src/lib/openlibrary.mjs";
 
@@ -45,7 +46,7 @@ const misses = [];
 let matched = 0;
 
 for (const [i, row] of todo.entries()) {
-  const title = String(row.title);
+  const title = searchableTitle(String(row.title));
   const authors = String(row.authors);
   const firstAuthor = authors.split(",")[0].trim();
   try {

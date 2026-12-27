@@ -9,6 +9,7 @@ import {
   OWNERSHIP_ORDER,
   STATUS_LABEL,
   STATUS_ORDER,
+  authorSlug,
   splitAuthors,
   todayISO,
 } from "@/lib/constants";
@@ -371,7 +372,9 @@ function NowReading({ books }: { books: Book[] }) {
               <BookCover book={b} size="M" />
             </Link>
             <p className="font-display mt-2 line-clamp-2 text-[1.05rem]">{b.title}</p>
-            <p className="truncate text-sm text-[var(--ink-muted)] italic">{splitAuthors(b.authors)[0]}</p>
+            <p className="truncate text-sm text-[var(--ink-muted)] italic">
+              <AuthorLinks authors={b.authors} firstOnly />
+            </p>
             {editing && (
               <button
                 type="button"
@@ -468,17 +471,33 @@ function Results({
   );
 }
 
+function AuthorLinks({ authors, firstOnly = false }: { authors: string; firstOnly?: boolean }) {
+  const names = splitAuthors(authors);
+  return (firstOnly ? names.slice(0, 1) : names).map((name, i) => (
+    <span key={name}>
+      {i > 0 && ", "}
+      <Link href={`/authors/${authorSlug(name)}`} className="hover:text-[var(--accent)] hover:underline">
+        {name}
+      </Link>
+    </span>
+  ));
+}
+
 function GridCard({ book, showStatus }: { book: Book; showStatus: boolean }) {
   return (
-    <Link href={`/book/${book.id}`} className="group block">
-      <BookCover book={book} className="transition-transform duration-200 group-hover:-translate-y-1" />
-      <p className="font-display mt-2 line-clamp-2 text-[1rem] leading-tight sm:text-[1.05rem]">{book.title}</p>
-      <p className="truncate text-[0.8rem] text-[var(--ink-muted)] italic sm:text-sm">{splitAuthors(book.authors)[0]}</p>
-      <div className="mt-0.5 flex items-center gap-2 text-xs">
+    <div className="group">
+      <Link href={`/book/${book.id}`} className="block">
+        <BookCover book={book} className="transition-transform duration-200 group-hover:-translate-y-1" />
+        <p className="font-display mt-2 line-clamp-2 text-[1rem] leading-tight sm:text-[1.05rem]">{book.title}</p>
+      </Link>
+      <p className="truncate text-[0.8rem] text-[var(--ink-muted)] italic sm:text-sm">
+        <AuthorLinks authors={book.authors} firstOnly />
+      </p>
+      <Link href={`/book/${book.id}`} className="mt-0.5 flex items-center gap-2 text-xs">
         {showStatus && <StatusMark status={book.status} />}
         <Stars value={book.rating} size="text-[0.7rem]" />
-      </div>
-    </Link>
+      </Link>
+    </div>
   );
 }
 
@@ -527,7 +546,9 @@ function ListRow({ book, editing, showStatus }: { book: Book; editing: boolean; 
           </span>
         </div>
         <div className="flex items-center gap-2 text-sm text-[var(--ink-muted)]">
-          <span className="truncate italic">{book.authors}</span>
+          <span className="truncate italic">
+            <AuthorLinks authors={book.authors} />
+          </span>
           {meta.length > 0 && <span className="hidden truncate text-[var(--ink-faint)] md:inline">· {meta.join(" · ")}</span>}
         </div>
         {book.tags.length > 0 && (

@@ -2,7 +2,8 @@
 
 const BASE = "https://openlibrary.org";
 const SEARCH_FIELDS =
-  "key,title,author_name,cover_i,first_publish_year,number_of_pages_median,isbn";
+  "key,title,author_name,cover_i,first_publish_year,number_of_pages_median,isbn," +
+  "editions,editions.cover_i,editions.language";
 
 function userAgent() {
   const contact = process.env.OPENLIBRARY_CONTACT?.trim();
@@ -36,13 +37,25 @@ function pickIsbn(isbns) {
  *   firstPublished: number | null, description: null }} OlResult
  */
 
+/**
+ * The work-level cover is sometimes a foreign or unrelated edition; the best-matching
+ * English edition's cover is usually the one people recognise.
+ */
+function pickCover(doc) {
+  const edition = doc.editions?.docs?.[0];
+  if (edition?.cover_i > 0 && (!edition.language || edition.language.includes("eng"))) {
+    return edition.cover_i;
+  }
+  return doc.cover_i ?? null;
+}
+
 /** @returns {OlResult} */
 function mapDoc(doc) {
   return {
     source: "openlibrary",
     title: doc.title,
     authors: (doc.author_name ?? []).join(", "),
-    coverId: doc.cover_i ?? null,
+    coverId: pickCover(doc),
     coverUrl: null,
     olWorkKey: doc.key ? String(doc.key).replace("/works/", "") : null,
     isbn: pickIsbn(doc.isbn),
@@ -63,6 +76,7 @@ export async function searchOpenLibrary({ q, title, author, limit = 8 }) {
   if (title) url.searchParams.set("title", title);
   if (author) url.searchParams.set("author", author);
   url.searchParams.set("fields", SEARCH_FIELDS);
+  url.searchParams.set("lang", "en");
   url.searchParams.set("limit", String(limit));
   const data = await getJson(url);
   return (data.docs ?? []).map(mapDoc);
@@ -99,11 +113,21 @@ export async function fetchEditionCovers(workKey) {
   return [...ids].slice(0, 30);
 }
 
-export function normalizeTitle(s) {
+/** Drop notes like "(old)", "(Paper copy)", "Collectors Edition" before searching. */
+export function searchableTitle(s) {
   return String(s)
+    .replace(/\s*\([^)]*\)/g, "")
+    .replace(/\s+collector'?s edition$/i, "")
+    .trim();
+}
+
+export function normalizeTitle(s) {
+  return searchableTitle(s)
     .toLowerCase()
     .normalize("NFKD")
     .replace(/[\u0300-\u036f]/g, "")
+    .replace(/&/g, "and")
+    .replace(/'/g, "")
     .replace(/^(the|a|an)\s+/, "")
     .split(":")[0]
     .replace(/[^a-z0-9]+/g, " ")
@@ -133,6 +157,9 @@ export function matchScore(result, title, authors) {
     const b = new Set(got.split(" "));
     const overlap = [...a].filter((w) => b.has(w)).length;
     t = (overlap / Math.max(a.size, b.size)) * 0.6;
+  }
+  if (want !== got && (got.length > want.length * 2.5 || /\b(set|box|collection|books \d)\b/.test(got))) {
+    t *= 0.6;
   }
   const firstAuthor = lastName(String(authors).split(",")[0]);
   const a = firstAuthor && result.authors.toLowerCase().includes(firstAuthor) ? 1 : 0;

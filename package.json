@@ -12,7 +12,8 @@
     "lint": "eslint",
     "snapshot": ".venv/bin/python scripts/xlsx_to_json.py",
     "db:seed": "node --env-file-if-exists=.env.local scripts/seed.mjs",
-    "db:enrich": "node --env-file-if-exists=.env.local scripts/enrich.mjs"
+    "db:enrich": "node --env-file-if-exists=.env.local scripts/enrich.mjs",
+    "db:covers": "node --env-file-if-exists=.env.local scripts/fill-covers.mjs"
   },
   "dependencies": {
     "@libsql/client": "^0.17.4",

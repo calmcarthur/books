@@ -23,6 +23,47 @@ STATUS = {
 OWNERSHIP = {"Yes": "owned", "Want to Buy": "want_to_buy", "No": "not_owned"}
 GENRE_FIXES = {"Pyschology": "Psychology"}
 
+# Typos and inconsistent spellings in the spreadsheet, corrected on import.
+TITLE_FIXES = {
+    "The Coud Chamber": "The Cloud Chamber",
+    "Memories, Deams, Reflection": "Memories, Dreams, Reflections",
+    "Books v. Cigaretts": "Books v. Cigarettes",
+    "The Metamorphis": "The Metamorphosis",
+    "The Metamorphis and Other Stories": "The Metamorphosis and Other Stories",
+    "The 40 Hour Workweek": "The 4-Hour Workweek",
+    "Golden Sun": "Golden Son",
+    "Point blank": "Point Blanc",
+    "Keep Aspidistra Flying": "Keep the Aspidistra Flying",
+    "There are River in the Sky": "There Are Rivers in the Sky",
+    "Uncle Toms Cabin": "Uncle Tom's Cabin",
+    "The Hitchhikers Guide to the Galaxy": "The Hitchhiker's Guide to the Galaxy",
+    "Children of Hurin": "The Children of Húrin",
+    "Freezing Order: A True Story of Russian Money Laundering, Murder,and Surviving Vladimir Putin's Wrath":
+        "Freezing Order: A True Story of Russian Money Laundering, Murder, and Surviving Vladimir Putin's Wrath",
+}
+AUTHOR_FIXES = {
+    "Anton Checkov": "Anton Chekhov",
+    "Sophocoles": "Sophocles",
+    "Tom Hardy": "Thomas Hardy",
+    "Jonathon Swift": "Jonathan Swift",
+    "C.S. Lewis": "C. S. Lewis",
+    "D.J. MacHale": "D. J. MacHale",
+    "Descartes": "René Descartes",
+    "Arthur Clarke": "Arthur C. Clarke",
+    "C.G. Jung": "C. G. Jung",
+    "E.T.A Hoffmann": "E. T. A. Hoffmann",
+    "Robert M Pirsig": "Robert M. Pirsig",
+    "Jerome David Salinger": "J. D. Salinger",
+}
+SERIES_FIXES = {
+    "Micheal Vey": "Michael Vey",
+    "The Metamorphis and Other Stories": "The Metamorphosis and Other Stories",
+}
+
+
+def fix_authors(text):
+    return ", ".join(AUTHOR_FIXES.get(a.strip(), a.strip()) for a in text.split(","))
+
 
 def clean(value):
     if value is None:
@@ -68,14 +109,16 @@ def main():
             year_read = int(float(year_text))
 
         genre_text = clean(genre)
+        title_text = clean(title)
+        series_text = clean(related)
         books.append(
             {
-                "title": clean(title),
-                "authors": clean(authors) or "Unknown",
+                "title": TITLE_FIXES.get(title_text, title_text),
+                "authors": fix_authors(clean(authors) or "Unknown"),
                 "status": status,
                 "ownership": ownership,
                 "isClassic": clean(classic) == "Yes",
-                "series": clean(related),
+                "series": SERIES_FIXES.get(series_text, series_text),
                 "seriesNumber": parse_number(num),
                 "yearRead": year_read,
                 "yearReadApprox": year_approx,

@@ -132,7 +132,7 @@
   "genre": "Literary Fiction"
  },
  {
-  "title": "The Coud Chamber",
+  "title": "The Cloud Chamber",
   "authors": "Clare George",
   "status": "want",
   "ownership": "owned",
@@ -144,8 +144,8 @@
   "genre": "Historical Fiction"
  },
  {
-  "title": "Memories, Deams, Reflection",
-  "authors": "C.G. Jung",
+  "title": "Memories, Dreams, Reflections",
+  "authors": "C. G. Jung",
   "status": "want",
   "ownership": "owned",
   "isClassic": false,
@@ -264,7 +264,7 @@
   "genre": "Literary Fiction"
  },
  {
-  "title": "Uncle Toms Cabin",
+  "title": "Uncle Tom's Cabin",
   "authors": "Harriet Beecher Stowe",
   "status": "want",
   "ownership": "owned",
@@ -445,7 +445,7 @@
  },
  {
   "title": "Gooseberries",
-  "authors": "Anton Checkov",
+  "authors": "Anton Chekhov",
   "status": "want",
   "ownership": "owned",
   "isClassic": true,
@@ -457,7 +457,7 @@
  },
  {
   "title": "Selected Stories of Anton Chekhov",
-  "authors": "Anton Checkov",
+  "authors": "Anton Chekhov",
   "status": "want",
   "ownership": "owned",
   "isClassic": true,
@@ -661,7 +661,7 @@
  },
  {
   "title": "Out of the Silent Planet",
-  "authors": "C.S. Lewis",
+  "authors": "C. S. Lewis",
   "status": "want",
   "ownership": "want_to_buy",
   "isClassic": false,
@@ -1033,7 +1033,7 @@
  },
  {
   "title": "The Essential Descartes",
-  "authors": "Descartes",
+  "authors": "René Descartes",
   "status": "want",
   "ownership": "owned",
   "isClassic": false,
@@ -1092,7 +1092,7 @@
   "genre": "Literary Fiction"
  },
  {
-  "title": "The Hitchhikers Guide to the Galaxy",
+  "title": "The Hitchhiker's Guide to the Galaxy",
   "authors": "Douglas Adams",
   "status": "want",
   "ownership": "owned",
@@ -1117,7 +1117,7 @@
  },
  {
   "title": "2001: A Space Odyssey",
-  "authors": "Arthur Clarke",
+  "authors": "Arthur C. Clarke",
   "status": "want",
   "ownership": "owned",
   "isClassic": false,
@@ -1141,7 +1141,7 @@
  },
  {
   "title": "Tales of Hoffmann",
-  "authors": "E.T.A Hoffmann",
+  "authors": "E. T. A. Hoffmann",
   "status": "want",
   "ownership": "owned",
   "isClassic": true,
@@ -1320,12 +1320,12 @@
   "genre": "Biography & Autobiography"
  },
  {
-  "title": "The Metamorphis and Other Stories",
+  "title": "The Metamorphosis and Other Stories",
   "authors": "Franz Kafka",
   "status": "want",
   "ownership": "owned",
   "isClassic": true,
-  "series": "The Metamorphis and Other Stories",
+  "series": "The Metamorphosis and Other Stories",
   "seriesNumber": null,
   "yearRead": null,
   "yearReadApprox": false,
@@ -1464,7 +1464,7 @@
   "genre": "Learning"
  },
  {
-  "title": "Books v. Cigaretts",
+  "title": "Books v. Cigarettes",
   "authors": "George Orwell",
   "status": "want",
   "ownership": "owned",
@@ -1548,7 +1548,7 @@
   "genre": "Literary Fiction"
  },
  {
-  "title": "Keep Aspidistra Flying",
+  "title": "Keep the Aspidistra Flying",
   "authors": "George Orwell",
   "status": "want",
   "ownership": "owned",
@@ -1800,7 +1800,7 @@
   "genre": "Fantasy"
  },
  {
-  "title": "Children of Hurin",
+  "title": "The Children of Húrin",
   "authors": "J. R. R. Tolkien",
   "status": "want",
   "ownership": "owned",
@@ -2245,7 +2245,7 @@
  },
  {
   "title": "Gulliver's Travels",
-  "authors": "Jonathon Swift",
+  "authors": "Jonathan Swift",
   "status": "want",
   "ownership": "owned",
   "isClassic": true,
@@ -3265,7 +3265,7 @@
  },
  {
   "title": "Zen and the Art of Motorcycle Maintenance",
-  "authors": "Robert M Pirsig",
+  "authors": "Robert M. Pirsig",
   "status": "want",
   "ownership": "owned",
   "isClassic": false,
@@ -3397,7 +3397,7 @@
  },
  {
   "title": "The Complete Plays of Sophocles",
-  "authors": "Sophocoles",
+  "authors": "Sophocles",
   "status": "want",
   "ownership": "owned",
   "isClassic": true,
@@ -3696,7 +3696,7 @@
   "genre": "Historical Fiction"
  },
  {
-  "title": "The 40 Hour Workweek",
+  "title": "The 4-Hour Workweek",
   "authors": "Timothy Ferriss",
   "status": "want",
   "ownership": "owned",
@@ -3721,7 +3721,7 @@
  },
  {
   "title": "Far From the Madding Crowd",
-  "authors": "Tom Hardy",
+  "authors": "Thomas Hardy",
   "status": "want",
   "ownership": "owned",
   "isClassic": true,
@@ -4549,7 +4549,7 @@
  },
  {
   "title": "The Catcher in the Rye",
-  "authors": "Jerome David Salinger",
+  "authors": "J. D. Salinger",
   "status": "read",
   "ownership": "owned",
   "isClassic": true,
@@ -4776,7 +4776,7 @@
   "genre": "Juvenile Fiction"
  },
  {
-  "title": "Point blank",
+  "title": "Point Blanc",
   "authors": "Anthony Horowitz",
   "status": "read",
   "ownership": "owned",
@@ -5209,7 +5209,7 @@
  },
  {
   "title": "Merchant of Death",
-  "authors": "D.J. MacHale",
+  "authors": "D. J. MacHale",
   "status": "read",
   "ownership": "owned",
   "isClassic": false,
@@ -5221,7 +5221,7 @@
  },
  {
   "title": "The Lost City of Faar",
-  "authors": "D.J. MacHale",
+  "authors": "D. J. MacHale",
   "status": "read",
   "ownership": "owned",
   "isClassic": false,
@@ -5233,7 +5233,7 @@
  },
  {
   "title": "The Soldiers of Halla",
-  "authors": "D.J. MacHale",
+  "authors": "D. J. MacHale",
   "status": "read",
   "ownership": "owned",
   "isClassic": false,
@@ -7013,7 +7013,7 @@
   "status": "read",
   "ownership": "owned",
   "isClassic": false,
-  "series": "Micheal Vey",
+  "series": "Michael Vey",
   "seriesNumber": 3,
   "yearRead": 2021,
   "yearReadApprox": true,
@@ -7025,7 +7025,7 @@
   "status": "read",
   "ownership": "owned",
   "isClassic": false,
-  "series": "Micheal Vey",
+  "series": "Michael Vey",
   "seriesNumber": 6,
   "yearRead": 2021,
   "yearReadApprox": true,
@@ -7037,7 +7037,7 @@
   "status": "read",
   "ownership": "owned",
   "isClassic": false,
-  "series": "Micheal Vey",
+  "series": "Michael Vey",
   "seriesNumber": 4,
   "yearRead": 2021,
   "yearReadApprox": true,
@@ -7049,7 +7049,7 @@
   "status": "read",
   "ownership": "owned",
   "isClassic": false,
-  "series": "Micheal Vey",
+  "series": "Michael Vey",
   "seriesNumber": 2,
   "yearRead": 2021,
   "yearReadApprox": true,
@@ -7061,7 +7061,7 @@
   "status": "read",
   "ownership": "owned",
   "isClassic": false,
-  "series": "Micheal Vey",
+  "series": "Michael Vey",
   "seriesNumber": 5,
   "yearRead": 2021,
   "yearReadApprox": true,
@@ -7073,7 +7073,7 @@
   "status": "read",
   "ownership": "owned",
   "isClassic": false,
-  "series": "Micheal Vey",
+  "series": "Michael Vey",
   "seriesNumber": 7,
   "yearRead": 2021,
   "yearReadApprox": true,
@@ -7085,7 +7085,7 @@
   "status": "read",
   "ownership": "owned",
   "isClassic": false,
-  "series": "Micheal Vey",
+  "series": "Michael Vey",
   "seriesNumber": 1,
   "yearRead": 2021,
   "yearReadApprox": true,
@@ -7512,7 +7512,7 @@
   "genre": "Adventure"
  },
  {
-  "title": "Freezing Order: A True Story of Russian Money Laundering, Murder,and Surviving Vladimir Putin's Wrath",
+  "title": "Freezing Order: A True Story of Russian Money Laundering, Murder, and Surviving Vladimir Putin's Wrath",
   "authors": "Bill Browder",
   "status": "read",
   "ownership": "want_to_buy",
@@ -7680,12 +7680,12 @@
   "genre": "Science Fiction"
  },
  {
-  "title": "The Metamorphis",
+  "title": "The Metamorphosis",
   "authors": "Franz Kafka",
   "status": "read",
   "ownership": "owned",
   "isClassic": true,
-  "series": "The Metamorphis and Other Stories",
+  "series": "The Metamorphosis and Other Stories",
   "seriesNumber": null,
   "yearRead": 2024,
   "yearReadApprox": false,
@@ -7884,7 +7884,7 @@
   "genre": "Literary Fiction"
  },
  {
-  "title": "There are River in the Sky",
+  "title": "There Are Rivers in the Sky",
   "authors": "Elif Shafak",
   "status": "read",
   "ownership": "owned",
@@ -8052,7 +8052,7 @@
   "genre": "Fiction"
  },
  {
-  "title": "Golden Sun",
+  "title": "Golden Son",
   "authors": "Pierce Brown",
   "status": "read",
   "ownership": "owned",
