@@ -75,6 +75,7 @@ function SearchAdd({
   const router = useRouter();
   const [q, setQ] = useState("");
   const [results, setResults] = useState<LookupResult[]>([]);
+  const [didYouMean, setDidYouMean] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [picked, setPicked] = useState<{ result?: LookupResult; title?: string } | null>(null);
@@ -89,8 +90,13 @@ function SearchAdd({
       setLoading(true);
       setError(null);
       try {
-        const data = await apiFetch<{ results: LookupResult[] }>(`/api/lookup?q=${encodeURIComponent(query)}`);
-        if (id === latest.current) setResults(data.results);
+        const data = await apiFetch<{ results: LookupResult[]; didYouMean?: string | null }>(
+          `/api/lookup?q=${encodeURIComponent(query)}`,
+        );
+        if (id === latest.current) {
+          setResults(data.results);
+          setDidYouMean(data.didYouMean ?? null);
+        }
       } catch (err) {
         if (id === latest.current) setError(err instanceof Error ? err.message : "Search failed");
       } finally {
@@ -139,6 +145,9 @@ function SearchAdd({
         {error && <p className="py-3 text-[var(--danger)]">{error}</p>}
         {!loading && query.length >= 2 && results.length === 0 && !error && (
           <p className="py-3 text-[var(--ink-faint)] italic">Nothing found.</p>
+        )}
+        {didYouMean && results.length > 0 && (
+          <p className="pt-3 text-sm text-[var(--ink-muted)] italic">Showing results for {didYouMean}</p>
         )}
         <ul className={`divide-y divide-[var(--rule)]/70 transition-opacity ${loading ? "opacity-60" : ""}`}>
           {results.map((r, i) => {

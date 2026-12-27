@@ -86,4 +86,5 @@ export type LookupResult = {
   genre: string | null;
   series: string | null;
   seriesNumber: number | null;
+  editionCount?: number;
 };

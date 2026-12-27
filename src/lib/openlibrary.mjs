@@ -2,8 +2,8 @@
 
 const BASE = "https://openlibrary.org";
 const SEARCH_FIELDS =
-  "key,title,author_name,cover_i,first_publish_year,number_of_pages_median,isbn," +
-  "editions,editions.cover_i,editions.language,subject,series_name,series_position";
+  "key,title,author_name,cover_i,first_publish_year,edition_count,number_of_pages_median,isbn," +
+  "editions,editions.title,editions.cover_i,editions.language,subject,series_name,series_position";
 
 function userAgent() {
   const contact = process.env.OPENLIBRARY_CONTACT?.trim();
@@ -12,14 +12,18 @@ function userAgent() {
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-async function getJson(url, attempt = 0) {
+/**
+ * Patient by default (bulk scripts); `quick` gives up fast for someone waiting on a search box.
+ * @param {string | URL} url
+ */
+async function getJson(url, attempt = 0, quick = false) {
   const res = await fetch(url, {
     headers: { "User-Agent": userAgent(), Accept: "application/json" },
     signal: AbortSignal.timeout(15000),
   });
-  if ((res.status === 429 || res.status >= 500) && attempt < 4) {
-    await sleep(2000 * 2 ** attempt);
-    return getJson(url, attempt + 1);
+  if ((res.status === 429 || res.status >= 500) && attempt < (quick ? 1 : 4)) {
+    await sleep(quick ? 500 : 2000 * 2 ** attempt);
+    return getJson(url, attempt + 1, quick);
   }
   if (!res.ok) throw new Error(`Open Library ${res.status} for ${url}`);
   return res.json();
@@ -35,7 +39,7 @@ function pickIsbn(isbns) {
  * @typedef {{ source: "openlibrary", title: string, authors: string, coverId: number | null,
  *   coverUrl: null, olWorkKey: string | null, isbn: string | null, pages: number | null,
  *   firstPublished: number | null, description: null, genre: string | null,
- *   series: string | null, seriesNumber: number | null }} OlResult
+ *   series: string | null, seriesNumber: number | null, editionCount?: number }} OlResult
  */
 
 /**
@@ -50,11 +54,17 @@ function pickCover(doc) {
   return doc.cover_i ?? null;
 }
 
+/** Works are filed under their original title ("海辺のカフカ"); fall back to the English edition's. */
+function pickTitle(doc) {
+  const english = doc.editions?.docs?.[0]?.title;
+  return english && !/[a-z]/i.test(doc.title ?? "") ? english : doc.title;
+}
+
 /** @returns {OlResult} */
 function mapDoc(doc) {
   return {
     source: "openlibrary",
-    title: doc.title,
+    title: pickTitle(doc),
     authors: (doc.author_name ?? []).join(", "),
     coverId: pickCover(doc),
     coverUrl: null,
@@ -65,6 +75,7 @@ function mapDoc(doc) {
     description: null,
     genre: subjectsToGenre(doc.subject),
     ...pickSeries(doc),
+    editionCount: doc.edition_count ?? 0,
   };
 }
 
@@ -132,10 +143,10 @@ export function alignSeries(name, existing) {
 
 /**
  * Free-text or title/author search.
- * @param {{ q?: string, title?: string, author?: string, limit?: number }} params
+ * @param {{ q?: string, title?: string, author?: string, limit?: number, quick?: boolean }} params
  * @returns {Promise<OlResult[]>}
  */
-export async function searchOpenLibrary({ q, title, author, limit = 8 }) {
+export async function searchOpenLibrary({ q, title, author, limit = 8, quick = false }) {
   const url = new URL(`${BASE}/search.json`);
   if (q) url.searchParams.set("q", q);
   if (title) url.searchParams.set("title", title);
@@ -143,7 +154,7 @@ export async function searchOpenLibrary({ q, title, author, limit = 8 }) {
   url.searchParams.set("fields", SEARCH_FIELDS);
   url.searchParams.set("lang", "en");
   url.searchParams.set("limit", String(limit));
-  const data = await getJson(url);
+  const data = await getJson(url, 0, quick);
   return (data.docs ?? []).map(mapDoc);
 }
 
