@@ -25,7 +25,7 @@ A private repo is fine. `.env.local`, `.venv`, `data/` and `node_modules` are gi
 | `OPENLIBRARY_CONTACT` | optional — your email, for Open Library's rate limit |
 | `GOOGLE_BOOKS_API_KEY` | optional |
 
-3. **Settings → Functions → Function Region → Dublin (`dub1`)**, so the server sits next to the database in Ireland. (Default is US East, which adds a transatlantic round trip to every page.)
+3. The function region is pinned to Dublin (`dub1`) in `vercel.json`, next to the database in Ireland — no setting needed. `vercel.json` also runs a daily `/api/health` check that keeps the database active.
 4. Deploy.
 
 ## 3. Check it
