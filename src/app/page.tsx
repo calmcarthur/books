@@ -17,6 +17,7 @@ export default async function LibraryPage(props: PageProps<"/">) {
     genre: one("genre") ?? "",
     tags: one("tag") ? one("tag")!.split(",") : [],
     ownership: (one("own") ?? "").split(",").filter(isOwnership),
+    year: /^\d{4}$/.test(one("year") ?? "") ? one("year")! : "",
     view: one("view") === "list" ? "list" : "grid",
   };
   const books = await listBooks();

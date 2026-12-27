@@ -33,28 +33,33 @@ export async function askJson(prompt: string, images: ImageInput[] = []): Promis
 
   const signal = AbortSignal.timeout(55_000);
   if (provider === "gemini") {
-    const model = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: "POST",
-      signal,
-      headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
-      body: JSON.stringify({
-        contents: [
-          {
-            role: "user",
-            parts: [
-              ...images.map((img) => ({ inline_data: { mime_type: img.mediaType, data: img.base64 } })),
-              { text: prompt },
-            ],
-          },
-        ],
-        generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
-      }),
-    });
-    const data = await res.json().catch(() => null);
-    if (!res.ok) throw new Error(data?.error?.message ?? `Gemini error ${res.status}`);
-    const text = (data.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
-    return extractJson(text);
+    const parts = [
+      ...images.map((img) => ({ inline_data: { mime_type: img.mediaType, data: img.base64 } })),
+      { text: prompt },
+    ];
+    // Google retires model names regularly; the "-latest" aliases keep scanning alive when that happens.
+    const models = [...new Set([process.env.GEMINI_MODEL || "gemini-3.5-flash-lite", "gemini-flash-lite-latest", "gemini-flash-latest"])];
+    let lastError = "Gemini request failed";
+    for (const model of models) {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: "POST",
+        signal,
+        headers: { "content-type": "application/json", "x-goog-api-key": process.env.GEMINI_API_KEY! },
+        body: JSON.stringify({
+          contents: [{ role: "user", parts }],
+          generationConfig: { responseMimeType: "application/json", temperature: 0.2 },
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      if (res.ok) {
+        const text = (data.candidates?.[0]?.content?.parts ?? []).map((p: { text?: string }) => p.text ?? "").join("");
+        return extractJson(text);
+      }
+      lastError = data?.error?.message ?? `Gemini error ${res.status}`;
+      const retired = res.status === 404 || /no longer available|not found|deprecated/i.test(lastError);
+      if (!retired && res.status !== 429 && res.status !== 503) break;
+    }
+    throw new Error(lastError);
   }
 
   if (provider === "anthropic") {

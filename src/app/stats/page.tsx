@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Donut, type Slice } from "@/components/Donut";
 import { ExportButton, RandomPick } from "@/components/StatsClient";
 import { ChapterHeading } from "@/components/bits";
-import { READING_SINCE, authorSlug, splitAuthors } from "@/lib/constants";
+import { AuthorLeaderboard } from "@/components/AuthorLeaderboard";
+import { READING_SINCE } from "@/lib/constants";
 import { listBooks } from "@/lib/db";
 import type { Book } from "@/lib/types";
 
@@ -54,17 +55,17 @@ export default async function StatsPage() {
   const perMonth = read.length / (days / (365.25 / 12));
   const perYear = read.length / (days / 365.25);
 
+  // Only exact years are charted; "or earlier" estimates from the spreadsheet don't belong to one year.
+  const datedYears = read.filter((b) => b.yearRead && !b.yearReadApprox).map((b) => b.yearRead!);
   const currentYear = new Date().getFullYear();
-  const yearRows: { label: string; count: number }[] = [];
-  for (let y = currentYear; y >= 2022; y--) {
-    yearRows.push({ label: String(y), count: read.filter((b) => b.yearRead === y && !b.yearReadApprox).length });
+  const firstYear = datedYears.length ? Math.min(...datedYears) : currentYear;
+  const lastYear = Math.max(currentYear, ...datedYears);
+  const yearRows: { year: number; count: number }[] = [];
+  for (let y = lastYear; y >= firstYear; y--) {
+    yearRows.push({ year: y, count: datedYears.filter((d) => d === y).length });
   }
-  yearRows.push({
-    label: "≤ 2021",
-    count: read.filter((b) => b.yearRead && (b.yearReadApprox || b.yearRead <= 2021)).length,
-  });
-  const undated = read.filter((b) => !b.yearRead).length;
   const maxYear = Math.max(...yearRows.map((r) => r.count), 1);
+  const chartYears = [...yearRows].reverse().map((r) => r.year);
 
   const genres = [...new Set(books.map((b) => b.genre).filter((g): g is string => Boolean(g)))].sort();
   const genreRows = genres.map((g) => ({
@@ -74,9 +75,7 @@ export default async function StatsPage() {
   }));
   const maxGenre = Math.max(...genreRows.flatMap((r) => [r.read, r.want]), 1);
 
-  const authorCounts = new Map<string, number>();
-  for (const b of read) for (const a of splitAuthors(b.authors)) authorCounts.set(a, (authorCounts.get(a) ?? 0) + 1);
-  const topAuthors = [...authorCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 10);
+  const reads = read.map((b) => ({ authors: b.authors, year: b.yearRead, approx: b.yearReadApprox }));
 
   const rated = books.filter((b) => b.rating);
   const avgRating = rated.length ? rated.reduce((s, b) => s + b.rating!, 0) / rated.length : null;
@@ -97,9 +96,6 @@ export default async function StatsPage() {
     <div className="mx-auto max-w-5xl">
       <div className="text-center">
         <h1 className="font-display text-3xl">The Ledger</h1>
-        <p className="mt-1 text-[var(--ink-muted)] italic">
-          Kept since {new Date(READING_SINCE).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}
-        </p>
       </div>
 
       <div className="mt-10 grid grid-cols-2 gap-y-8 sm:grid-cols-4">
@@ -141,11 +137,11 @@ export default async function StatsPage() {
       <div className="grid gap-2">
         {yearRows.map((r) => (
           <Link
-            key={r.label}
-            href={`/?status=read`}
-            className="grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-3"
+            key={r.year}
+            href={`/?status=read&year=${r.year}`}
+            className="group grid grid-cols-[4.5rem_1fr_2.5rem] items-center gap-3"
           >
-            <span className="text-right text-[var(--ink-muted)] tabular-nums">{r.label}</span>
+            <span className="text-right text-[var(--ink-muted)] tabular-nums group-hover:text-[var(--accent)]">{r.year}</span>
             <span className="h-4 rounded-sm bg-[var(--paper-sunk)]">
               <span
                 className="block h-full rounded-sm bg-[var(--accent)]/80"
@@ -156,9 +152,6 @@ export default async function StatsPage() {
           </Link>
         ))}
       </div>
-      {undated > 0 && (
-        <p className="mt-2 text-sm text-[var(--ink-faint)] italic">{undated} read without a year recorded.</p>
-      )}
 
       <ChapterHeading index={2} title="By genre" />
       <div className="grid gap-10 sm:grid-cols-2">
@@ -196,18 +189,7 @@ export default async function StatsPage() {
       </div>
 
       <ChapterHeading index={3} title="Most-read authors" />
-      <ol className="columns-1 gap-10 sm:columns-2">
-        {topAuthors.map(([name, n], i) => (
-          <li key={name} className="break-inside-avoid">
-            <Link href={`/authors/${authorSlug(name)}`} className="group flex items-baseline gap-2 py-1">
-              <span className="w-6 text-[var(--ink-faint)] tabular-nums">{i + 1}.</span>
-              <span className="group-hover:text-[var(--accent)]">{name}</span>
-              <span className="leader" />
-              <span className="tabular-nums">{n}</span>
-            </Link>
-          </li>
-        ))}
-      </ol>
+      <AuthorLeaderboard reads={reads} years={chartYears} />
 
       {tagCounts.size > 0 && (
         <>

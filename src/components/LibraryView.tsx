@@ -27,6 +27,7 @@ export type InitialFilters = {
   genre: string;
   tags: string[];
   ownership: Ownership[];
+  year: string;
   view: "grid" | "list";
 };
 
@@ -127,7 +128,7 @@ export function LibraryView({ books, initial }: { books: Book[]; initial: Initia
   const [tags, setTags] = useState<string[]>(initial.tags);
   const [ownership, setOwnership] = useState<Ownership[]>(initial.ownership);
   const [classicOnly, setClassicOnly] = useState(false);
-  const [year, setYear] = useState("");
+  const [year, setYear] = useState(initial.year);
   const [minRating, setMinRating] = useState(0);
   const [chosenSort, setChosenSort] = useState<Sort | null>(null);
   const [view, setView] = useState<"grid" | "list">(initial.view);
@@ -142,10 +143,11 @@ export function LibraryView({ books, initial }: { books: Book[]; initial: Initia
     if (genre) params.set("genre", genre);
     if (tags.length) params.set("tag", tags.join(","));
     if (ownership.length) params.set("own", ownership.join(","));
+    if (year) params.set("year", year);
     if (view === "list") params.set("view", "list");
     const qs = params.toString();
     window.history.replaceState(null, "", qs ? `/?${qs}` : "/");
-  }, [q, status, genre, tags, ownership, view]);
+  }, [q, status, genre, tags, ownership, year, view]);
 
   const genres = useMemo(
     () => [...new Set(books.map((b) => b.genre).filter((g): g is string => Boolean(g)))].sort(),
