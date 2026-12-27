@@ -21,6 +21,7 @@ A private repo is fine. `.env.local`, `.venv`, `data/` and `node_modules` are gi
 | `TURSO_DATABASE_URL` | `libsql://books-calmcarthur.aws-eu-west-1.turso.io` |
 | `TURSO_AUTH_TOKEN` | from `.env.local` (or `turso db tokens create books`) |
 | `BOOKS_EDIT_PIN` | your edit password |
+| `GEMINI_API_KEY` | free key from aistudio.google.com/apikey — enables "Add → From a photo" |
 | `OPENLIBRARY_CONTACT` | optional — your email, for Open Library's rate limit |
 | `GOOGLE_BOOKS_API_KEY` | optional |
 
