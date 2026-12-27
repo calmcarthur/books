@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Donut, type Slice } from "@/components/Donut";
+import { GenreRanking } from "@/components/GenreRanking";
 import { ExportButton, RandomPick } from "@/components/StatsClient";
 import { ChapterHeading } from "@/components/bits";
 import { AuthorLeaderboard } from "@/components/AuthorLeaderboard";
@@ -11,31 +11,9 @@ import type { Book } from "@/lib/types";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Stats" };
 
-const PALETTE = ["#7a2e2e", "#2f4a3a", "#2c3e5c", "#a5793a", "#5a4670", "#3f6a6e", "#9a5a3a", "#6b7a45", "#8c6f86", "#5b5348"];
 
 function daysSince(iso: string): number {
   return (Date.now() - new Date(`${iso}T00:00:00Z`).getTime()) / 86_400_000;
-}
-
-function genreSlices(books: Book[], status: Book["status"], max = 9): Slice[] {
-  const counts = new Map<string, number>();
-  for (const b of books) counts.set(b.genre ?? "Unsorted", (counts.get(b.genre ?? "Unsorted") ?? 0) + 1);
-  const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  const slice = ([label, value]: [string, number], color: string): Slice => ({
-    label,
-    value,
-    color,
-    href: label === "Unsorted" ? undefined : `/?status=${status}&genre=${encodeURIComponent(label)}`,
-  });
-  // Folding a single leftover genre into "Other" would hide it for nothing.
-  const cut = sorted.length > max + 1 ? max : sorted.length;
-  const slices = sorted.slice(0, cut).map((e, i) => slice(e, PALETTE[i % PALETTE.length]));
-  const rest = sorted.slice(cut);
-  if (rest.length) {
-    const members = rest.map((e) => slice(e, "#b8ad9c"));
-    slices.push({ label: "Other", value: members.reduce((s, m) => s + m.value, 0), color: "#b8ad9c", members });
-  }
-  return slices;
 }
 
 function Figure({ value, label, href }: { value: string | number; label: string; href?: string }) {
@@ -77,13 +55,11 @@ export default async function StatsPage() {
   const maxYear = Math.max(...yearRows.map((r) => r.count), 1);
   const chartYears = [...yearRows].reverse().map((r) => r.year);
 
-  const genres = [...new Set(books.map((b) => b.genre).filter((g): g is string => Boolean(g)))].sort();
-  const genreRows = genres.map((g) => ({
+  const genreRows = [...new Set(books.map((b) => b.genre).filter((g): g is string => Boolean(g)))].map((g) => ({
     genre: g,
     read: read.filter((b) => b.genre === g).length,
-    want: want.filter((b) => b.genre === g).length,
+    toRead: books.filter((b) => b.genre === g && (b.status === "want" || b.status === "reading")).length,
   }));
-  const maxGenre = Math.max(...genreRows.flatMap((r) => [r.read, r.want]), 1);
 
   const reads = read.map((b) => ({ authors: b.authors, year: b.yearRead, approx: b.yearReadApprox }));
 
@@ -164,39 +140,7 @@ export default async function StatsPage() {
       </div>
 
       <ChapterHeading index={2} title="By genre" />
-      <div className="grid gap-10 sm:grid-cols-2">
-        <Donut title="Books read" slices={genreSlices(read, "read")} />
-        <Donut title="Reading list" slices={genreSlices(want, "want")} />
-      </div>
-
-      <div className="mt-10 overflow-x-auto">
-        <table className="w-full text-left">
-          <thead>
-            <tr className="smallcaps border-b border-[var(--rule-strong)] text-sm text-[var(--ink-muted)]">
-              <th className="py-2 font-normal">Genre</th>
-              <th className="py-2 font-normal">Read</th>
-              <th className="py-2 font-normal">Reading list</th>
-            </tr>
-          </thead>
-          <tbody>
-            {genreRows.map((r) => (
-              <tr key={r.genre} className="border-b border-[var(--rule)]/70">
-                <td className="py-1.5 pr-4">
-                  <Link href={`/?genre=${encodeURIComponent(r.genre)}`} className="hover:text-[var(--accent)]">
-                    {r.genre}
-                  </Link>
-                </td>
-                <td className="w-[35%] py-1.5 pr-4">
-                  <Bar value={r.read} max={maxGenre} color="var(--status-read)" />
-                </td>
-                <td className="w-[35%] py-1.5">
-                  <Bar value={r.want} max={maxGenre} color="var(--status-want)" />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
+      <GenreRanking rows={genreRows} />
 
       <ChapterHeading index={3} title="Most-read authors" />
       <AuthorLeaderboard reads={reads} years={chartYears} />
@@ -218,19 +162,5 @@ export default async function StatsPage() {
 
       <ExportButton />
     </div>
-  );
-}
-
-function Bar({ value, max, color }: { value: number; max: number; color: string }) {
-  return (
-    <span className="flex items-center gap-2">
-      <span className="h-2.5 flex-1 rounded-sm bg-[var(--paper-sunk)]">
-        <span
-          className="block h-full rounded-sm"
-          style={{ width: `${(value / max) * 100}%`, background: color, opacity: 0.75 }}
-        />
-      </span>
-      <span className="w-8 text-right text-sm tabular-nums">{value}</span>
-    </span>
   );
 }

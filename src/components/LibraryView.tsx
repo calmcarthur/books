@@ -257,13 +257,13 @@ export function LibraryView({ books, initial }: { books: Book[]; initial: Initia
           </div>
         </div>
 
-        <div className="no-scrollbar mt-3 flex items-center gap-4 overflow-x-auto border-b border-[var(--rule)] text-[var(--ink-muted)]">
+        <div className="no-scrollbar mt-3 flex items-center gap-4 overflow-x-auto overflow-y-hidden overscroll-x-contain text-[var(--ink-muted)] shadow-[inset_0_-1px_0_var(--rule)] [mask-image:linear-gradient(to_right,black_85%,transparent)] sm:[mask-image:none]">
           {(["all", ...STATUS_ORDER, "buy"] as const).map((s) => (
             <button
               key={s}
               type="button"
               onClick={() => setStatus(s)}
-              className={`-mb-px shrink-0 border-b-2 pb-1.5 whitespace-nowrap transition-colors ${
+              className={`shrink-0 border-b-2 pb-1.5 whitespace-nowrap transition-colors last:mr-8 ${
                 status === s ? "border-[var(--accent)] text-[var(--ink)]" : "border-transparent hover:text-[var(--ink)]"
               }`}
             >
@@ -365,7 +365,7 @@ function NowReading({ books }: { books: Book[] }) {
   return (
     <section className="mb-6">
       <div className="fleuron smallcaps mb-5 text-sm">Now reading</div>
-      <div className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-5 overflow-x-auto px-4 pb-2 sm:mx-0 sm:justify-center sm:px-0">
+      <div className="no-scrollbar -mx-4 flex snap-x scroll-px-4 gap-5 overflow-x-auto overflow-y-hidden overscroll-x-contain px-4 pb-2 sm:mx-0 sm:justify-center sm:px-0">
         {books.map((b) => (
           <div key={b.id} className="w-28 shrink-0 snap-start sm:w-32">
             <Link href={`/book/${b.id}`} className="block transition-transform hover:-translate-y-1">
