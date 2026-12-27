@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, EB_Garamond } from "next/font/google";
 import { EditModeProvider } from "@/components/EditMode";
+import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
 import "./globals.css";
 
@@ -40,6 +41,7 @@ export default function RootLayout({
         <EditModeProvider>
           <SiteHeader />
           <main className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-8">{children}</main>
+          <SiteFooter />
         </EditModeProvider>
       </body>
     </html>

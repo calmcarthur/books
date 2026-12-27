@@ -42,7 +42,7 @@ function halfStars(v: unknown): number | null {
   if (v == null || v === "") return null;
   const n = Number(v);
   if (!Number.isFinite(n)) return null;
-  return Math.min(5, Math.max(1, Math.round(n * 2) / 2));
+  return Math.min(5, Math.max(0.5, Math.round(n * 2) / 2));
 }
 
 export function parseBookInput(

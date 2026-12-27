@@ -165,9 +165,17 @@ Respond with JSON only: {"books": [ ... ]}, in the order they appear (left to ri
   return (out.books ?? []).map(cleanGuess).filter((b): b is BookGuess => b !== null);
 }
 
-export async function classifyBook(title: string, authors: string, genres: string[]): Promise<BookGuess | null> {
+export async function classifyBook(
+  title: string,
+  authors: string,
+  genres: string[],
+  authorHint: string[] = [],
+): Promise<BookGuess | null> {
+  const hint = authorHint.length
+    ? `\nThis library files other books by this author under: ${authorHint.join(", ")}. Prefer that unless this book clearly differs.`
+    : "";
   const prompt = `The book is "${title}" by ${authors || "an unknown author"}.
-${FIELD_RULES(genres)}
+${FIELD_RULES(genres)}${hint}
 
 Respond with JSON only: {"book": { ... }}.`;
   const out = (await askJson(prompt)) as { book?: unknown };

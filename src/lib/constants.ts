@@ -59,7 +59,7 @@ export function todayISO(): string {
 
 /** 4.5 → "4½" */
 export function formatRating(r: number): string {
-  return Number.isInteger(r) ? String(r) : `${Math.floor(r)}½`;
+  return Number.isInteger(r) ? String(r) : `${Math.floor(r) || ""}½`;
 }
 
 /** Loose key for spotting a title that is already in the library. */

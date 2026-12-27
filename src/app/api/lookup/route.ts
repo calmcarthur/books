@@ -3,6 +3,7 @@ import { searchGoogleBooks } from "@/lib/googlebooks";
 import { fetchDescription, searchOpenLibrary } from "@/lib/openlibrary.mjs";
 import { listBooks } from "@/lib/db";
 import { requireEditPin } from "@/lib/pin-server";
+import { llmProvider } from "@/lib/llm";
 import { suggestFromLibrary } from "@/lib/suggest";
 import type { LookupResult } from "@/lib/types";
 
@@ -43,5 +44,11 @@ export async function GET(request: Request) {
     );
     if (!dupe) results.push(g);
   }
-  return NextResponse.json({ results: results.slice(0, 12).map((r) => suggestFromLibrary(r, library)) });
+  // With an LLM configured the add form asks it for the genre; Open Library's subjects are only a fallback.
+  const useLlm = llmProvider() !== null;
+  return NextResponse.json({
+    results: results
+      .slice(0, 12)
+      .map((r) => (useLlm ? { ...suggestFromLibrary({ ...r, genre: null }, library), genre: null } : suggestFromLibrary(r, library))),
+  });
 }

@@ -39,10 +39,10 @@ export function Stars({
               <button
                 key={v}
                 type="button"
-                onMouseEnter={() => setHover(Math.max(1, v))}
-                onClick={() => onChange(value === Math.max(1, v) ? null : Math.max(1, v))}
+                onMouseEnter={() => setHover(v)}
+                onClick={() => onChange(value === v ? null : v)}
                 className={`absolute inset-y-0 w-1/2 ${half ? "right-0" : "left-0"}`}
-                aria-label={`${Math.max(1, v)} stars`}
+                aria-label={`${v} stars`}
               />
             ))}
           </span>

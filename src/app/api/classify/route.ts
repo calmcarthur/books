@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { listBooks } from "@/lib/db";
 import { classifyBook, llmProvider } from "@/lib/llm";
 import { requireEditPin } from "@/lib/pin-server";
+import { authorGenres, libraryGenres, suggestFromLibrary } from "@/lib/suggest";
 import { readJsonBody } from "@/lib/validate";
 
 export const dynamic = "force-dynamic";
@@ -18,11 +19,11 @@ export async function POST(request: Request) {
   const title = String(parsed.body.title ?? "").trim().slice(0, 300);
   if (!title) return NextResponse.json({ error: "title is required." }, { status: 400 });
 
+  const authors = String(parsed.body.authors ?? "").slice(0, 300);
   const library = await listBooks();
-  const genres = [...new Set(library.map((b) => b.genre).filter((g): g is string => Boolean(g)))].sort();
   try {
-    const book = await classifyBook(title, String(parsed.body.authors ?? "").slice(0, 300), genres);
-    return NextResponse.json({ book });
+    const book = await classifyBook(title, authors, libraryGenres(library), authorGenres(authors, library));
+    return NextResponse.json({ book: book && suggestFromLibrary(book, library) });
   } catch (err) {
     return NextResponse.json({ error: err instanceof Error ? err.message : "Classification failed." }, { status: 502 });
   }

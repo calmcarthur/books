@@ -3,7 +3,7 @@ import { listBooks } from "@/lib/db";
 import { llmProvider, parseDataUrl, readBooksFromPhoto } from "@/lib/llm";
 import { findBestMatch, normalizeTitle } from "@/lib/openlibrary.mjs";
 import { requireEditPin } from "@/lib/pin-server";
-import { suggestFromLibrary } from "@/lib/suggest";
+import { libraryGenres, suggestFromLibrary } from "@/lib/suggest";
 import type { ScanCandidate } from "@/lib/types";
 import { readJsonBody } from "@/lib/validate";
 
@@ -33,7 +33,7 @@ export async function POST(request: Request) {
   if (!image) return NextResponse.json({ error: "Expected a JPEG, PNG or WebP image." }, { status: 400 });
 
   const library = await listBooks();
-  const genres = [...new Set(library.map((b) => b.genre).filter((g): g is string => Boolean(g)))].sort();
+  const genres = libraryGenres(library);
 
   let guesses;
   try {
@@ -56,12 +56,12 @@ export async function POST(request: Request) {
       const merged = suggestFromLibrary(
         {
           ...guess,
-          genre: guess.genre ?? match?.genre ?? null,
           series: match?.series ?? guess.series,
           seriesNumber: match?.seriesNumber ?? guess.seriesNumber,
         },
         library,
       );
+      merged.genre ??= match?.genre ?? null;
       candidates.push({ guess: merged, match, existingId: existing?.id ?? null });
     });
   }

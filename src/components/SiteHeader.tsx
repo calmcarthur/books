@@ -14,7 +14,7 @@ const NAV = [
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const { editing, openUnlock, exit } = useEditMode();
+  const { editing, openUnlock } = useEditMode();
   const clicks = useRef(0);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -60,15 +60,6 @@ export function SiteHeader() {
           );
         })}
       </nav>
-      {editing && (
-        <div className="mt-3 flex items-center justify-center gap-2 text-sm text-[var(--accent)]">
-          <span className="smallcaps">Editing</span>
-          <span className="text-[var(--rule-strong)]">·</span>
-          <button type="button" onClick={exit} className="link text-[var(--ink-muted)]">
-            exit
-          </button>
-        </div>
-      )}
     </header>
   );
 }

@@ -1,5 +1,5 @@
 /** Shared by src/lib/db.ts and scripts/*.mjs so both create identical tables. */
-export const SCHEMA_VERSION = "1";
+export const SCHEMA_VERSION = "2";
 
 export const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS books (
@@ -15,7 +15,7 @@ export const SCHEMA_STATEMENTS = [
     year_read INTEGER,
     year_read_approx INTEGER NOT NULL DEFAULT 0,
     finished_on TEXT,
-    rating INTEGER CHECK (rating BETWEEN 1 AND 5),
+    rating REAL CHECK (rating BETWEEN 0.5 AND 5),
     notes TEXT,
     cover_id INTEGER,
     cover_url TEXT,
