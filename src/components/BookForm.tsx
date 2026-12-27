@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, Ref, useEffect, useRef, useState } from "react";
+import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { apiFetch } from "@/lib/api-client";
 import {
@@ -349,12 +349,15 @@ export function BookForm({ book, fromLookup, initialTitle, genres, allTags, onCl
             />
           </div>
 
-          {form.description && (
-            <details className="mt-4 text-sm text-[var(--ink-muted)]">
-              <summary className="cursor-pointer">Description (from lookup)</summary>
-              <p className="mt-2 whitespace-pre-line">{form.description}</p>
-            </details>
-          )}
+          <div className="mt-4">
+            <label className="label">Description</label>
+            <textarea
+              className="field min-h-32 text-sm"
+              value={form.description ?? ""}
+              onChange={(e) => set("description", e.target.value || null)}
+              placeholder="What the book is about"
+            />
+          </div>
         </div>
 
         <div className="flex items-center gap-3 border-t border-[var(--rule)] px-5 py-3">
@@ -493,16 +496,14 @@ function Lookup({
   );
 }
 
-export function TagInput({
+function TagInput({
   value,
   onChange,
   suggestions,
-  inputRef,
 }: {
   value: string[];
   onChange: (tags: string[]) => void;
   suggestions: string[];
-  inputRef?: Ref<HTMLInputElement>;
 }) {
   const [draft, setDraft] = useState("");
 
@@ -540,7 +541,6 @@ export function TagInput({
           </span>
         ))}
         <input
-          ref={inputRef}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKeyDown}
