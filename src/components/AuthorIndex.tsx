@@ -39,7 +39,7 @@ export function AuthorIndex({ authors }: { authors: AuthorEntry[] }) {
     <div className="mx-auto max-w-4xl">
       <div className="text-center">
         <h1 className="font-display text-3xl">Index of Authors</h1>
-        <p className="mt-1 text-[var(--ink-muted)] italic">{authors.length} names on the shelves</p>
+        <p className="mt-1 text-[var(--ink-muted)] italic">{authors.length} authors</p>
       </div>
 
       <div className="sticky top-0 z-20 -mx-4 mt-6 flex items-center gap-3 bg-[var(--paper)]/92 px-4 py-3 backdrop-blur sm:-mx-8 sm:px-8">

@@ -7,7 +7,6 @@ export type Book = {
   authors: string;
   status: Status;
   ownership: Ownership;
-  isClassic: boolean;
   genre: string | null;
   series: string | null;
   seriesNumber: number | null;
@@ -38,7 +37,6 @@ export type BookInput = {
   authors: string;
   status: Status;
   ownership: Ownership;
-  isClassic: boolean;
   genre: string | null;
   series: string | null;
   seriesNumber: number | null;

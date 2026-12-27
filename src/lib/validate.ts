@@ -89,7 +89,6 @@ export function parseBookInput(
     authors,
     status,
     ownership,
-    isClassic: Boolean(pick("isClassic")),
     genre: text(pick("genre"), 80),
     series: text(pick("series"), 200),
     seriesNumber,

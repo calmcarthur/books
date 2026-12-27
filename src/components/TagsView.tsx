@@ -39,9 +39,9 @@ export function TagsView({ shelves }: { shelves: Shelf[] }) {
   return (
     <div className="rise">
       <h1 className="font-display text-center text-4xl">Tags</h1>
-      <p className="mt-1 text-center text-[var(--ink-muted)] italic">
-        {shelves.length ? "Little shelves of their own." : "No tags yet — add them when editing a book."}
-      </p>
+      {!shelves.length && (
+        <p className="mt-1 text-center text-[var(--ink-muted)] italic">No tags yet — add them when editing a book.</p>
+      )}
 
       {shelves.length > 0 && (
         <nav className="mt-6 flex flex-wrap justify-center gap-2">

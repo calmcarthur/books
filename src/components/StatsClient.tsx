@@ -63,7 +63,6 @@ export function ExportButton() {
       <a href="/api/export" className="btn" download>
         Download the library as CSV
       </a>
-      <p className="mt-2 text-sm text-[var(--ink-faint)] italic">Opens in Excel or Numbers.</p>
     </div>
   );
 }

@@ -24,7 +24,17 @@ function extractJson(text: string): unknown {
   const start = text.indexOf("{");
   const end = text.lastIndexOf("}");
   if (start < 0 || end < start) throw new Error("The model didn’t return JSON.");
-  return JSON.parse(text.slice(start, end + 1));
+  const body = text.slice(start, end + 1);
+  try {
+    return JSON.parse(body);
+  } catch (err) {
+    // Models sometimes drop the wrapper and send bare comma-separated objects.
+    try {
+      return JSON.parse(`[${body}]`);
+    } catch {
+      throw err;
+    }
+  }
 }
 
 export async function askJson(prompt: string, images: ImageInput[] = []): Promise<unknown> {

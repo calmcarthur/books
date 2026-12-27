@@ -80,7 +80,6 @@ function mapBook(row: Row, tags: string[]): Book {
     authors: String(row.authors),
     status: String(row.status) as Book["status"],
     ownership: String(row.ownership) as Book["ownership"],
-    isClassic: Boolean(Number(row.is_classic)),
     genre: str(row.genre),
     series: str(row.series),
     seriesNumber: num(row.series_number),
@@ -102,7 +101,7 @@ function mapBook(row: Row, tags: string[]): Book {
   };
 }
 
-const LIST_COLUMNS = `id, title, authors, status, ownership, is_classic, genre, series,
+const LIST_COLUMNS = `id, title, authors, status, ownership, genre, series,
   series_number, year_read, year_read_approx, finished_on, rating, notes, cover_id,
   cover_url, ol_work_key, isbn, pages, first_published, copies, created_at, updated_at`;
 
@@ -145,7 +144,6 @@ function bookArgs(input: BookInput): InValue[] {
     input.authors,
     input.status,
     input.ownership,
-    input.isClassic ? 1 : 0,
     input.genre,
     input.series,
     input.seriesNumber,
@@ -186,11 +184,11 @@ export async function createBook(input: BookInput): Promise<BookDetail> {
   const id = nanoid();
   const now = new Date().toISOString();
   await getDb().execute({
-    sql: `INSERT INTO books (title, authors, status, ownership, is_classic, genre, series,
+    sql: `INSERT INTO books (title, authors, status, ownership, genre, series,
       series_number, year_read, year_read_approx, finished_on, rating, notes, cover_id,
       cover_url, ol_work_key, isbn, pages, first_published, description, copies,
       id, enriched_at, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     args: [...bookArgs(input), id, input.olWorkKey ? now : null, now, now],
   });
   await setBookTags(id, input.tags);
@@ -200,7 +198,7 @@ export async function createBook(input: BookInput): Promise<BookDetail> {
 export async function updateBook(id: string, input: BookInput): Promise<BookDetail | null> {
   await ensureSchema();
   const res = await getDb().execute({
-    sql: `UPDATE books SET title = ?, authors = ?, status = ?, ownership = ?, is_classic = ?,
+    sql: `UPDATE books SET title = ?, authors = ?, status = ?, ownership = ?,
       genre = ?, series = ?, series_number = ?, year_read = ?, year_read_approx = ?,
       finished_on = ?, rating = ?, notes = ?, cover_id = ?, cover_url = ?, ol_work_key = ?,
       isbn = ?, pages = ?, first_published = ?, description = ?, copies = ?, updated_at = ?

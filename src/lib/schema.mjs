@@ -8,7 +8,7 @@ export const SCHEMA_STATEMENTS = [
     authors TEXT NOT NULL,
     status TEXT NOT NULL CHECK (status IN ('reading','want','read','dnf','wont')),
     ownership TEXT NOT NULL CHECK (ownership IN ('owned','want_to_buy','not_owned')),
-    is_classic INTEGER NOT NULL DEFAULT 0,
+    is_classic INTEGER NOT NULL DEFAULT 0, -- legacy; "classic" is a tag now
     genre TEXT,
     series TEXT,
     series_number REAL,

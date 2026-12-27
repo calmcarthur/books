@@ -14,7 +14,9 @@
     "db:seed": "node --env-file-if-exists=.env.local scripts/seed.mjs",
     "db:enrich": "node --env-file-if-exists=.env.local scripts/enrich.mjs",
     "db:covers": "node --env-file-if-exists=.env.local scripts/fill-covers.mjs",
-    "db:backup": "node --env-file-if-exists=.env.local scripts/backup.mjs"
+    "db:backup": "node --env-file-if-exists=.env.local scripts/backup.mjs",
+    "db:classics": "node --env-file-if-exists=.env.local scripts/classics-to-tags.mjs",
+    "db:audit": "node --env-file-if-exists=.env.local scripts/audit-books.mjs"
   },
   "dependencies": {
     "@libsql/client": "^0.17.4",

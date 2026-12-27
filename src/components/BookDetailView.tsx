@@ -70,7 +70,6 @@ export function BookDetailView({ book, related, genres, allTags }: Props) {
   if (book.pages) facts.push(["Pages", book.pages]);
   if (book.firstPublished) facts.push(["First published", book.firstPublished]);
   if (book.isbn) facts.push(["ISBN", <span key="i" className="tabular-nums">{book.isbn}</span>]);
-  if (book.isClassic) facts.push(["Classic", "Yes"]);
 
   return (
     <article className="rise">

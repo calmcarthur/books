@@ -20,7 +20,6 @@ const EMPTY: BookInput = {
   authors: "",
   status: "want",
   ownership: "owned",
-  isClassic: false,
   genre: null,
   series: null,
   seriesNumber: null,
@@ -125,7 +124,7 @@ export function BookForm({ book, fromLookup, initialTitle, genres, allTags, onCl
                     genre: f.genre ?? g.genre,
                     series: f.series ?? g.series,
                     seriesNumber: f.seriesNumber ?? g.seriesNumber,
-                    isClassic: f.isClassic || g.isClassic,
+                    tags: g.isClassic && !f.tags.includes("classic") ? [...f.tags, "classic"] : f.tags,
                   },
             );
           })
@@ -333,10 +332,6 @@ export function BookForm({ book, fromLookup, initialTitle, genres, allTags, onCl
               <label className="label">Rating</label>
               <Stars value={form.rating} onChange={(v) => set("rating", v)} />
             </div>
-            <label className="flex items-center gap-2 pt-4 text-[var(--ink-muted)]">
-              <input type="checkbox" checked={form.isClassic} onChange={(e) => set("isClassic", e.target.checked)} />
-              A classic
-            </label>
           </div>
 
           <div className="mt-4">

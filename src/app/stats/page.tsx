@@ -17,14 +17,24 @@ function daysSince(iso: string): number {
   return (Date.now() - new Date(`${iso}T00:00:00Z`).getTime()) / 86_400_000;
 }
 
-function genreSlices(books: Book[], max = 9): Slice[] {
+function genreSlices(books: Book[], status: Book["status"], max = 9): Slice[] {
   const counts = new Map<string, number>();
   for (const b of books) counts.set(b.genre ?? "Unsorted", (counts.get(b.genre ?? "Unsorted") ?? 0) + 1);
   const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  const top = sorted.slice(0, max);
-  const rest = sorted.slice(max).reduce((s, [, n]) => s + n, 0);
-  const slices = top.map(([label, value], i) => ({ label, value, color: PALETTE[i] }));
-  if (rest) slices.push({ label: "Other", value: rest, color: "#b8ad9c" });
+  const slice = ([label, value]: [string, number], color: string): Slice => ({
+    label,
+    value,
+    color,
+    href: label === "Unsorted" ? undefined : `/?status=${status}&genre=${encodeURIComponent(label)}`,
+  });
+  // Folding a single leftover genre into "Other" would hide it for nothing.
+  const cut = sorted.length > max + 1 ? max : sorted.length;
+  const slices = sorted.slice(0, cut).map((e, i) => slice(e, PALETTE[i % PALETTE.length]));
+  const rest = sorted.slice(cut);
+  if (rest.length) {
+    const members = rest.map((e) => slice(e, "#b8ad9c"));
+    slices.push({ label: "Other", value: members.reduce((s, m) => s + m.value, 0), color: "#b8ad9c", members });
+  }
   return slices;
 }
 
@@ -155,8 +165,8 @@ export default async function StatsPage() {
 
       <ChapterHeading index={2} title="By genre" />
       <div className="grid gap-10 sm:grid-cols-2">
-        <Donut title="Books read" slices={genreSlices(read)} />
-        <Donut title="Reading list" slices={genreSlices(want)} />
+        <Donut title="Books read" slices={genreSlices(read, "read")} />
+        <Donut title="Reading list" slices={genreSlices(want, "want")} />
       </div>
 
       <div className="mt-10 overflow-x-auto">

@@ -127,7 +127,6 @@ export function LibraryView({ books, initial }: { books: Book[]; initial: Initia
   const [genre, setGenre] = useState(initial.genre);
   const [tags, setTags] = useState<string[]>(initial.tags);
   const [ownership, setOwnership] = useState<Ownership[]>(initial.ownership);
-  const [classicOnly, setClassicOnly] = useState(false);
   const [year, setYear] = useState(initial.year);
   const [minRating, setMinRating] = useState(0);
   const [chosenSort, setChosenSort] = useState<Sort | null>(null);
@@ -169,7 +168,6 @@ export function LibraryView({ books, initial }: { books: Book[]; initial: Initia
         if (genre && b.genre !== genre) return false;
         if (tags.length && !tags.every((t) => b.tags.includes(t))) return false;
         if (ownership.length && !ownership.includes(b.ownership)) return false;
-        if (classicOnly && !b.isClassic) return false;
         if (year && yearLabel(b) !== year) return false;
         if (minRating && (b.rating ?? 0) < minRating) return false;
         if (needle) {
@@ -178,7 +176,7 @@ export function LibraryView({ books, initial }: { books: Book[]; initial: Initia
         }
         return true;
       }),
-    [books, genre, tags, ownership, classicOnly, year, minRating, needle],
+    [books, genre, tags, ownership, year, minRating, needle],
   );
 
   const counts = useMemo(() => {
@@ -205,7 +203,7 @@ export function LibraryView({ books, initial }: { books: Book[]; initial: Initia
   const groups = useMemo(() => groupBooks(shown, sort), [shown, sort]);
 
   const activeFilterCount =
-    (genre ? 1 : 0) + tags.length + ownership.length + (classicOnly ? 1 : 0) + (year ? 1 : 0) + (minRating ? 1 : 0);
+    (genre ? 1 : 0) + tags.length + ownership.length + (year ? 1 : 0) + (minRating ? 1 : 0);
   const pristine = !needle && activeFilterCount === 0 && status === "all";
   const reading = books.filter((b) => b.status === "reading");
 
@@ -213,12 +211,11 @@ export function LibraryView({ books, initial }: { books: Book[]; initial: Initia
     setGenre("");
     setTags([]);
     setOwnership([]);
-    setClassicOnly(false);
     setYear("");
     setMinRating(0);
   }
 
-  const resultKey = `${status}|${sort}|${needle}|${genre}|${tags}|${ownership}|${classicOnly}|${year}|${minRating}|${view}`;
+  const resultKey = `${status}|${sort}|${needle}|${genre}|${tags}|${ownership}|${year}|${minRating}|${view}`;
 
   return (
     <div>
@@ -322,8 +319,6 @@ export function LibraryView({ books, initial }: { books: Book[]; initial: Initia
           setTags={setTags}
           ownership={ownership}
           setOwnership={setOwnership}
-          classicOnly={classicOnly}
-          setClassicOnly={setClassicOnly}
           years={years}
           year={year}
           setYear={setYear}
@@ -536,7 +531,6 @@ function ListRow({ book, editing, showStatus }: { book: Book; editing: boolean; 
     book.genre,
     book.ownership !== "owned" ? OWNERSHIP_LABEL[book.ownership] : null,
     book.ownership === "owned" && book.copies > 1 ? `${book.copies} copies` : null,
-    book.isClassic ? "Classic" : null,
   ].filter(Boolean);
 
   return (
@@ -603,8 +597,6 @@ type FilterProps = {
   setTags: (t: string[]) => void;
   ownership: Ownership[];
   setOwnership: (o: Ownership[]) => void;
-  classicOnly: boolean;
-  setClassicOnly: (v: boolean) => void;
   years: string[];
   year: string;
   setYear: (y: string) => void;
@@ -639,14 +631,6 @@ function FilterPanel(p: FilterProps) {
                   {OWNERSHIP_LABEL[o]}
                 </button>
               ))}
-              <button
-                type="button"
-                className="chip"
-                data-active={p.classicOnly}
-                onClick={() => p.setClassicOnly(!p.classicOnly)}
-              >
-                Classics
-              </button>
             </div>
           </div>
           <div>

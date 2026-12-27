@@ -17,7 +17,6 @@ type Row = {
   genre: string;
   series: string | null;
   seriesNumber: number | null;
-  isClassic: boolean;
   coverId: number | null;
   coverUrl: string | null;
   olWorkKey: string | null;
@@ -64,7 +63,6 @@ function toRow(c: ScanCandidate, owned: Map<string, string>, defaults: Defaults)
     genre: c.guess.genre ?? "",
     series: c.guess.series,
     seriesNumber: c.guess.seriesNumber,
-    isClassic: c.guess.isClassic,
     coverId: c.match?.coverId ?? null,
     coverUrl: c.match?.coverUrl ?? null,
     olWorkKey: c.match?.olWorkKey ?? null,
@@ -76,6 +74,7 @@ function toRow(c: ScanCandidate, owned: Map<string, string>, defaults: Defaults)
     existingWanted: Boolean(existingId) && c.existingOwnership != null && c.existingOwnership !== "owned",
     copies: 1,
     ...defaults,
+    tags: c.guess.isClassic ? addTag(defaults.tags, "classic") : defaults.tags,
     state: "idle",
   };
 }
@@ -215,7 +214,6 @@ export function BulkAdd({ mode, genres, allTags, owned, enabled }: Props) {
             genre: r.genre || null,
             series: r.series,
             seriesNumber: r.seriesNumber,
-            isClassic: r.isClassic,
             coverId: r.coverId,
             coverUrl: r.coverUrl,
             olWorkKey: r.olWorkKey,
