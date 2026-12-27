@@ -163,6 +163,7 @@ function cleanGuess(raw: unknown): BookGuess | null {
 export async function readBooksFromPhoto(image: ImageInput, genres: string[]): Promise<BookGuess[]> {
   const prompt = `This is a photo of books — spines on a shelf, a stack seen from the top or side, or covers.
 Identify every book whose title you can read or confidently infer. Ignore anything that isn't a book.
+If there are several physical copies of the same book, list it once per copy.
 ${FIELD_RULES(genres)}
 
 Respond with JSON only: {"books": [ ... ]}, in the order they appear (left to right, top to bottom).`;

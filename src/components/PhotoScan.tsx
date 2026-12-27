@@ -26,6 +26,7 @@ type Row = {
   firstPublished: number | null;
   matched: boolean;
   existingId: string | null;
+  copies: number;
   state: "idle" | "saving" | "added" | "error";
   error?: string;
   bookId?: string;
@@ -63,9 +64,23 @@ function toRow(c: ScanCandidate, owned: Map<string, string>): Row {
     firstPublished: c.match?.firstPublished ?? null,
     matched: Boolean(c.match),
     existingId,
+    copies: 1,
     state: "idle",
   };
 }
+
+/** One row per title; repeats within a single photo are extra copies of the same book. */
+function mergeCopies(rows: Row[]): Row[] {
+  const byTitle = new Map<string, Row>();
+  for (const r of rows) {
+    const prev = byTitle.get(titleKey(r.title));
+    if (prev) prev.copies += 1;
+    else byTitle.set(titleKey(r.title), r);
+  }
+  return [...byTitle.values()];
+}
+
+const plural = (n: number) => (n === 1 ? "copy" : "copies");
 
 type Props = { genres: string[]; owned: Map<string, string>; enabled: boolean };
 
@@ -98,7 +113,7 @@ export function PhotoScan({ genres, owned, enabled }: Props) {
         });
         setRows((rs) => {
           const seen = new Set(rs.map((r) => titleKey(r.title)));
-          const fresh = candidates.map((c) => toRow(c, owned)).filter((r) => !seen.has(titleKey(r.title)));
+          const fresh = mergeCopies(candidates.map((c) => toRow(c, owned))).filter((r) => !seen.has(titleKey(r.title)));
           return [...rs, ...fresh];
         });
         if (!candidates.length) setScanError("Couldn’t make out any books in that photo — try closer, with less glare.");
@@ -117,6 +132,15 @@ export function PhotoScan({ genres, owned, enabled }: Props) {
     for (const r of toAdd) {
       update(r.key, { state: "saving", error: undefined });
       try {
+        if (r.existingId) {
+          if (ownership !== "owned") throw new Error("Already on the shelf");
+          const { book: current } = await apiFetch<{ book: BookDetail }>(`/api/books/${r.existingId}`);
+          const patch =
+            current.ownership === "owned" ? { copies: Math.min(99, current.copies + r.copies) } : { ownership: "owned", copies: r.copies };
+          await apiFetch(`/api/books/${r.existingId}`, { method: "PATCH", body: JSON.stringify(patch) });
+          update(r.key, { state: "added", selected: false, bookId: r.existingId });
+          continue;
+        }
         const { book } = await apiFetch<{ book: BookDetail }>("/api/books", {
           method: "POST",
           body: JSON.stringify({
@@ -134,6 +158,7 @@ export function PhotoScan({ genres, owned, enabled }: Props) {
             isbn: r.isbn,
             pages: r.pages,
             firstPublished: r.firstPublished,
+            copies: ownership === "owned" ? r.copies : 1,
             tags: [],
           }),
         });
@@ -270,15 +295,46 @@ export function PhotoScan({ genres, owned, enabled }: Props) {
                         {r.seriesNumber != null ? ` #${r.seriesNumber}` : ""}
                       </span>
                     )}
+                    {r.state !== "added" && (
+                      <span className="flex items-center gap-1 text-xs text-[var(--ink-muted)]">
+                        <button
+                          type="button"
+                          className="px-1 hover:text-[var(--ink)] disabled:opacity-30"
+                          onClick={() => update(r.key, { copies: r.copies - 1 })}
+                          disabled={r.copies <= 1 || saving}
+                          aria-label="One fewer copy"
+                        >
+                          −
+                        </button>
+                        <span className="tabular-nums">
+                          {r.existingId ? "+" : ""}
+                          {r.copies} {plural(r.copies)}
+                        </span>
+                        <button
+                          type="button"
+                          className="px-1 hover:text-[var(--ink)] disabled:opacity-30"
+                          onClick={() => update(r.key, { copies: r.copies + 1 })}
+                          disabled={r.copies >= 99 || saving}
+                          aria-label="One more copy"
+                        >
+                          +
+                        </button>
+                      </span>
+                    )}
                     {r.existingId && r.state !== "added" && (
-                      <Link href={`/book/${r.existingId}`} className="smallcaps text-xs text-[var(--accent)] hover:underline">
-                        Already on the shelf
-                      </Link>
+                      <span className="text-xs">
+                        <Link href={`/book/${r.existingId}`} className="smallcaps text-[var(--accent)] hover:underline">
+                          Already on the shelf
+                        </Link>
+                        <span className="text-[var(--ink-faint)] italic">
+                          {r.selected ? " — will add as another copy" : " — tick to add as another copy"}
+                        </span>
+                      </span>
                     )}
                     {!r.matched && <span className="smallcaps text-xs text-[var(--ink-faint)]">No catalogue match</span>}
                     {r.state === "added" && r.bookId && (
                       <Link href={`/book/${r.bookId}`} className="smallcaps text-xs text-[var(--status-read)] hover:underline">
-                        Added ✓
+                        {r.existingId ? `+${r.copies} ${plural(r.copies)} ✓` : r.copies > 1 ? `Added ${r.copies} copies ✓` : "Added ✓"}
                       </Link>
                     )}
                     {r.state === "saving" && <span className="text-xs text-[var(--ink-faint)] italic">adding…</span>}

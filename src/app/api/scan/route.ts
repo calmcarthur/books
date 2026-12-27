@@ -4,13 +4,19 @@ import { llmProvider, parseDataUrl, readBooksFromPhoto } from "@/lib/llm";
 import { findBestMatch, normalizeTitle } from "@/lib/openlibrary.mjs";
 import { requireEditPin } from "@/lib/pin-server";
 import { libraryGenres, suggestFromLibrary } from "@/lib/suggest";
-import type { ScanCandidate } from "@/lib/types";
+import { splitAuthors } from "@/lib/constants";
+import type { Book, ScanCandidate } from "@/lib/types";
 import { readJsonBody } from "@/lib/validate";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
 const MAX_IMAGE_CHARS = 6_000_000;
+
+const surnames = (authors: string) =>
+  splitAuthors(authors)
+    .map((a) => a.trim().split(/\s+/).pop()?.toLowerCase() ?? "")
+    .filter((n) => n.length > 2);
 
 /** POST `{ image: dataUrl }` → books read from the photo, matched against Open Library. */
 export async function POST(request: Request) {
@@ -46,13 +52,25 @@ export async function POST(request: Request) {
   }
 
   const owned = new Map(library.map((b) => [normalizeTitle(b.title), b]));
+  const findExisting = (title: string, authors: string): Book | undefined => {
+    const t = normalizeTitle(title);
+    const exact = owned.get(t);
+    if (exact || t.length < 4) return exact;
+    const names = surnames(authors);
+    return library.find((b) => {
+      const lt = normalizeTitle(b.title);
+      if (!lt.includes(t) && !t.includes(lt)) return false;
+      const startsSame = (lt.startsWith(t) || t.startsWith(lt)) && (t.length < lt.length ? t : lt).split(" ").length >= 3;
+      return startsSame || surnames(b.authors).some((n) => names.includes(n));
+    });
+  };
   const candidates: ScanCandidate[] = [];
   for (let i = 0; i < guesses.length; i += 4) {
     const batch = guesses.slice(i, i + 4);
     const matches = await Promise.all(batch.map((g) => findBestMatch(g.title, g.authors).catch(() => null)));
     batch.forEach((guess, j) => {
       const match = matches[j];
-      const existing = owned.get(normalizeTitle(guess.title)) ?? (match ? owned.get(normalizeTitle(match.title)) : undefined);
+      const existing = findExisting(guess.title, guess.authors) ?? (match ? findExisting(match.title, match.authors) : undefined);
       const merged = suggestFromLibrary(
         {
           ...guess,
