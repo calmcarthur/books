@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { BackLink } from "@/components/BackLink";
 import { BookCover } from "@/components/BookCover";
 import { ChapterHeading, Stars, StatusMark } from "@/components/bits";
 import { splitAuthors } from "@/lib/constants";
@@ -43,9 +44,7 @@ export default async function AuthorPage(props: PageProps<"/authors/[name]">) {
 
   return (
     <div className="rise">
-      <Link href="/authors" className="smallcaps text-sm text-[var(--ink-muted)] hover:text-[var(--ink)]">
-        ← Authors
-      </Link>
+      <BackLink fallbackHref="/authors" fallbackLabel="Authors" />
       <div className="mt-4 text-center">
         <h1 className="font-display text-4xl sm:text-5xl">{name}</h1>
         <p className="mt-2 text-[var(--ink-muted)] italic">

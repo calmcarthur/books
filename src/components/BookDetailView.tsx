@@ -10,6 +10,7 @@ import { BookCover } from "./BookCover";
 import { BookForm } from "./BookForm";
 import { CoverPicker } from "./CoverPicker";
 import { Stars, StatusMark, yearLabel } from "./bits";
+import { BackLink } from "./BackLink";
 import { useEditMode } from "./EditMode";
 
 function formatDate(iso: string): string {
@@ -73,9 +74,7 @@ export function BookDetailView({ book, related, genres, allTags }: Props) {
 
   return (
     <article className="rise">
-      <Link href="/" className="smallcaps text-sm text-[var(--ink-muted)] hover:text-[var(--ink)]">
-        ← Library
-      </Link>
+      <BackLink fallbackHref="/" fallbackLabel="Library" />
 
       <div className="mt-6 grid gap-8 sm:grid-cols-[minmax(0,260px)_1fr] sm:gap-12">
         <div className="mx-auto w-44 sm:w-full">

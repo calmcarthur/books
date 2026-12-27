@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import { splitAuthors } from "@/lib/constants";
 import type { Book, Tag } from "@/lib/types";
@@ -14,7 +14,17 @@ type Shelf = Tag & { books: Book[] };
 export function TagsView({ shelves }: { shelves: Shelf[] }) {
   const router = useRouter();
   const { editing } = useEditMode();
-  const [open, setOpen] = useState<Set<string>>(new Set());
+  const searchParams = useSearchParams();
+  const [open, setOpen] = useState<Set<string>>(() => {
+    const names = new Set(searchParams.get("open")?.toLowerCase().split(",") ?? []);
+    return new Set(shelves.filter((s) => names.has(s.name.toLowerCase())).map((s) => s.id));
+  });
+
+  useEffect(() => {
+    const names = shelves.filter((s) => open.has(s.id)).map((s) => s.name);
+    const qs = names.length ? `?open=${encodeURIComponent(names.join(","))}` : "";
+    window.history.replaceState(null, "", `/tags${qs}`);
+  }, [open, shelves]);
   const toggle = (id: string) =>
     setOpen((o) => {
       const next = new Set(o);

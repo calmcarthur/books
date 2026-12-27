@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { useEffect, useMemo, useState } from "react";
 import { authorSlug } from "@/lib/constants";
 
 export type AuthorEntry = { name: string; total: number; read: number; reading: number };
@@ -12,8 +13,17 @@ const surname = (name: string) => {
 };
 
 export function AuthorIndex({ authors }: { authors: AuthorEntry[] }) {
-  const [q, setQ] = useState("");
-  const [sort, setSort] = useState<"name" | "most">("name");
+  const searchParams = useSearchParams();
+  const [q, setQ] = useState(() => searchParams.get("q") ?? "");
+  const [sort, setSort] = useState<"name" | "most">(() => (searchParams.get("sort") === "most" ? "most" : "name"));
+
+  useEffect(() => {
+    const params = new URLSearchParams();
+    if (q) params.set("q", q);
+    if (sort === "most") params.set("sort", "most");
+    const qs = params.toString();
+    window.history.replaceState(null, "", qs ? `/authors?${qs}` : "/authors");
+  }, [q, sort]);
 
   const groups = useMemo(() => {
     const needle = q.trim().toLowerCase();

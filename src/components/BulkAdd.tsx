@@ -8,6 +8,7 @@ import { OWNERSHIP_LABEL, OWNERSHIP_ORDER, STATUS_LABEL, STATUS_ORDER, titleKey 
 import type { BookDetail, Ownership, ScanCandidate, Status } from "@/lib/types";
 import { BookCover } from "./BookCover";
 import { CoverPicker } from "./CoverPicker";
+import { Stars } from "./Stars";
 
 type Row = {
   key: string;
@@ -32,6 +33,9 @@ type Row = {
   ownership: Ownership;
   yearRead: string;
   tags: string;
+  rating: number | null;
+  notes: string;
+  notesOpen: boolean;
   state: "idle" | "saving" | "added" | "error";
   error?: string;
   bookId?: string;
@@ -75,6 +79,9 @@ function toRow(c: ScanCandidate, owned: Map<string, string>, defaults: Defaults)
     copies: 1,
     ...defaults,
     tags: c.guess.isClassic ? addTag(defaults.tags, "classic") : defaults.tags,
+    rating: null,
+    notes: "",
+    notesOpen: false,
     state: "idle",
   };
 }
@@ -211,6 +218,8 @@ export function BulkAdd({ mode, genres, allTags, owned, enabled }: Props) {
             status: r.status,
             ownership: r.ownership,
             yearRead: hasRead(r.status) && year ? year : null,
+            rating: hasRead(r.status) ? r.rating : null,
+            notes: r.notes.trim() || null,
             genre: r.genre || null,
             series: r.series,
             seriesNumber: r.seriesNumber,
@@ -465,6 +474,32 @@ export function BulkAdd({ mode, genres, allTags, owned, enabled }: Props) {
                           aria-label="Tags"
                         />
                       </div>
+                    )}
+                    {!r.existingId && !done && (
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm">
+                        {hasRead(r.status) && (
+                          <Stars value={r.rating} onChange={(rating) => update(r.key, { rating })} size="text-lg" />
+                        )}
+                        {!r.notesOpen && (
+                          <button
+                            type="button"
+                            className="link text-[var(--ink-muted)]"
+                            onClick={() => update(r.key, { notesOpen: true })}
+                          >
+                            + notes
+                          </button>
+                        )}
+                      </div>
+                    )}
+                    {!r.existingId && !done && r.notesOpen && (
+                      <textarea
+                        className="field min-h-16 text-sm"
+                        value={r.notes}
+                        autoFocus
+                        placeholder="Thoughts, quotes, who lent it to you…"
+                        onChange={(e) => update(r.key, { notes: e.target.value })}
+                        aria-label="Notes"
+                      />
                     )}
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
                       {r.series && (

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import {
@@ -11,6 +11,8 @@ import {
   STATUS_ORDER,
   authorSlug,
   formatRating,
+  isOwnership,
+  isStatus,
   splitAuthors,
   todayISO,
 } from "@/lib/constants";
@@ -20,16 +22,6 @@ import { ChapterHeading, Stars, StatusMark, seriesLabel, yearLabel } from "./bit
 import { useEditMode } from "./EditMode";
 
 export type Shelf = Status | "all" | "buy";
-
-export type InitialFilters = {
-  q: string;
-  status: Shelf;
-  genre: string;
-  tags: string[];
-  ownership: Ownership[];
-  year: string;
-  view: "grid" | "list";
-};
 
 type Sort = "shelf" | "title" | "author" | "recent" | "added" | "series" | "rating";
 
@@ -44,6 +36,24 @@ const SORT_LABEL: Record<Sort, string> = {
 };
 
 type Group = { key: string; title: string; books: Book[] };
+
+/** Filters live in the URL so Back from a book returns to the same view. */
+function filtersFrom(sp: URLSearchParams) {
+  const status = sp.get("status");
+  const sort = sp.get("sort");
+  const min = Number(sp.get("min"));
+  return {
+    q: sp.get("q") ?? "",
+    status: (isStatus(status) || status === "buy" ? status : "all") as Shelf,
+    genre: sp.get("genre") ?? "",
+    tags: sp.get("tag")?.split(",") ?? [],
+    ownership: (sp.get("own") ?? "").split(",").filter(isOwnership),
+    year: /^\d{4}$/.test(sp.get("year") ?? "") ? sp.get("year")! : "",
+    view: (sp.get("view") === "list" ? "list" : "grid") as "grid" | "list",
+    sort: sort && sort in SORT_LABEL ? (sort as Sort) : null,
+    minRating: min >= 0.5 && min <= 5 ? min : 0,
+  };
+}
 
 const surname = (authors: string) => {
   const first = splitAuthors(authors)[0] ?? "";
@@ -119,8 +129,10 @@ function groupBooks(books: Book[], sort: Sort): Group[] | null {
   return groups;
 }
 
-export function LibraryView({ books, initial }: { books: Book[]; initial: InitialFilters }) {
+export function LibraryView({ books }: { books: Book[] }) {
   const { editing } = useEditMode();
+  const searchParams = useSearchParams();
+  const [initial] = useState(() => filtersFrom(searchParams));
 
   const [q, setQ] = useState(initial.q);
   const [status, setStatus] = useState<Shelf>(initial.status);
@@ -128,8 +140,8 @@ export function LibraryView({ books, initial }: { books: Book[]; initial: Initia
   const [tags, setTags] = useState<string[]>(initial.tags);
   const [ownership, setOwnership] = useState<Ownership[]>(initial.ownership);
   const [year, setYear] = useState(initial.year);
-  const [minRating, setMinRating] = useState(0);
-  const [chosenSort, setChosenSort] = useState<Sort | null>(null);
+  const [minRating, setMinRating] = useState(initial.minRating);
+  const [chosenSort, setChosenSort] = useState<Sort | null>(initial.sort);
   const [view, setView] = useState<"grid" | "list">(initial.view);
   const [filtersOpen, setFiltersOpen] = useState(false);
 
@@ -144,9 +156,11 @@ export function LibraryView({ books, initial }: { books: Book[]; initial: Initia
     if (ownership.length) params.set("own", ownership.join(","));
     if (year) params.set("year", year);
     if (view === "list") params.set("view", "list");
+    if (chosenSort) params.set("sort", chosenSort);
+    if (minRating) params.set("min", String(minRating));
     const qs = params.toString();
     window.history.replaceState(null, "", qs ? `/?${qs}` : "/");
-  }, [q, status, genre, tags, ownership, year, view]);
+  }, [q, status, genre, tags, ownership, year, view, chosenSort, minRating]);
 
   const genres = useMemo(
     () => [...new Set(books.map((b) => b.genre).filter((g): g is string => Boolean(g)))].sort(),

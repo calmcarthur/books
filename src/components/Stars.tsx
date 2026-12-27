@@ -6,7 +6,7 @@ import { formatRating } from "@/lib/constants";
 export function Stars({
   value,
   onChange,
-  size = "text-base",
+  size,
 }: {
   value: number | null;
   onChange?: (v: number | null) => void;
@@ -16,7 +16,7 @@ export function Stars({
   if (!onChange) {
     if (!value) return null;
     return (
-      <span className={`${size} inline-flex tracking-[0.1em]`} aria-label={`${value} of 5 stars`}>
+      <span className={`${size ?? "text-base"} inline-flex tracking-[0.1em]`} aria-label={`${value} of 5 stars`}>
         {[1, 2, 3, 4, 5].map((n) => (
           <Star key={n} fill={Math.max(0, Math.min(1, value - n + 1))} />
         ))}
@@ -27,7 +27,7 @@ export function Stars({
   return (
     <span className="inline-flex items-center gap-2">
       <span
-        className="inline-flex text-2xl leading-none"
+        className={`inline-flex leading-none ${size ?? "text-2xl"}`}
         role="radiogroup"
         aria-label="Rating"
         onMouseLeave={() => setHover(null)}

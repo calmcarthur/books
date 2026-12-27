@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import { Cormorant_Garamond, EB_Garamond } from "next/font/google";
+import { Suspense } from "react";
+import { NavTracker } from "@/components/BackLink";
 import { EditModeProvider } from "@/components/EditMode";
 import { SiteFooter } from "@/components/SiteFooter";
 import { SiteHeader } from "@/components/SiteHeader";
@@ -38,6 +40,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${display.variable} ${body.variable}`}>
       <body className="antialiased">
+        <Suspense>
+          <NavTracker />
+        </Suspense>
         <EditModeProvider>
           <SiteHeader />
           <main className="mx-auto w-full max-w-6xl px-4 pb-24 sm:px-8">{children}</main>
