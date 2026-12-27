@@ -38,7 +38,7 @@ export function SiteHeader() {
         <span className="font-display block text-4xl italic sm:text-5xl">Cal&rsquo;s Library</span>
       </button>
       <nav className="mt-4 flex items-center justify-center gap-3 text-[var(--ink-muted)]">
-        {[...NAV, ...(editing ? [{ href: "/add", label: "Add" }] : [])].map((item, i) => {
+        {[...NAV, ...(editing ? [{ href: "/add", label: "Add" }, { href: "/review", label: "Review" }] : [])].map((item, i) => {
           const active =
             item.href === "/"
               ? pathname === "/" || pathname.startsWith("/book")
