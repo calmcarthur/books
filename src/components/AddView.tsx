@@ -9,7 +9,7 @@ import type { LookupResult } from "@/lib/types";
 import { BookCover } from "./BookCover";
 import { BookForm } from "./BookForm";
 import { useEditMode } from "./EditMode";
-import { PhotoScan } from "./PhotoScan";
+import { BulkAdd } from "./BulkAdd";
 
 export type LibraryIndex = { id: string; title: string }[];
 
@@ -17,7 +17,7 @@ type Props = { genres: string[]; allTags: string[]; library: LibraryIndex; photo
 
 export function AddView({ genres, allTags, library, photoEnabled }: Props) {
   const { editing, openUnlock } = useEditMode();
-  const [tab, setTab] = useState<"search" | "photo">("search");
+  const [tab, setTab] = useState<"search" | "list" | "photo">("search");
   const owned = useMemo(() => new Map(library.map((b) => [titleKey(b.title), b.id])), [library]);
 
   if (!editing) {
@@ -39,6 +39,7 @@ export function AddView({ genres, allTags, library, photoEnabled }: Props) {
         {(
           [
             ["search", "Search"],
+            ["list", "From a list"],
             ["photo", "From a photo"],
           ] as const
         ).map(([key, label]) => (
@@ -55,11 +56,9 @@ export function AddView({ genres, allTags, library, photoEnabled }: Props) {
         ))}
       </div>
 
-      {tab === "search" ? (
-        <SearchAdd genres={genres} allTags={allTags} owned={owned} />
-      ) : (
-        <PhotoScan genres={genres} owned={owned} enabled={photoEnabled} />
-      )}
+      {tab === "search" && <SearchAdd genres={genres} allTags={allTags} owned={owned} />}
+      {tab === "list" && <BulkAdd key="list" mode="list" genres={genres} allTags={allTags} owned={owned} enabled={photoEnabled} />}
+      {tab === "photo" && <BulkAdd key="photo" mode="photo" genres={genres} allTags={allTags} owned={owned} enabled={photoEnabled} />}
     </div>
   );
 }

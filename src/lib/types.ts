@@ -69,6 +69,7 @@ export type ScanCandidate = {
   };
   match: LookupResult | null;
   existingId: string | null;
+  existingOwnership?: Ownership | null;
 };
 
 export type LookupResult = {

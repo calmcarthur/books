@@ -171,6 +171,19 @@ Respond with JSON only: {"books": [ ... ]}, in the order they appear (left to ri
   return (out.books ?? []).map(cleanGuess).filter((b): b is BookGuess => b !== null);
 }
 
+export async function identifyBooks(lines: string[], genres: string[]): Promise<BookGuess[]> {
+  const prompt = `Each line below is a book someone owns or wants to add — typed quickly, so titles may be lowercase, misspelled, abbreviated, or include the author.
+Work out which book each line most likely means (the best-known book by that title unless the line says otherwise).
+${FIELD_RULES(genres)}
+
+Lines:
+${lines.map((l, i) => `${i + 1}. ${l}`).join("\n")}
+
+Respond with JSON only: {"books": [ ... ]} — exactly one entry per line, in the same order.`;
+  const out = (await askJson(prompt, [])) as { books?: unknown[] };
+  return (out.books ?? []).map(cleanGuess).filter((b): b is BookGuess => b !== null);
+}
+
 export async function classifyBook(
   title: string,
   authors: string,
