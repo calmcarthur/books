@@ -8,6 +8,7 @@ import { useEditMode } from "./EditMode";
 const NAV = [
   { href: "/", label: "Library" },
   { href: "/authors", label: "Authors" },
+  { href: "/tags", label: "Tags" },
   { href: "/stats", label: "Stats" },
 ];
 
@@ -33,11 +34,11 @@ export function SiteHeader() {
   return (
     <header className="mx-auto w-full max-w-6xl px-4 pt-8 pb-6 text-center sm:px-8 sm:pt-12">
       <button type="button" onClick={onWordmarkClick} className="select-none">
-        <span className="smallcaps block text-xs text-[var(--ink-faint)]">Est. MMIII</span>
-        <span className="font-display block text-4xl italic sm:text-5xl">The Library</span>
+        <span className="smallcaps block text-xs text-[var(--ink-faint)]">Est. 2003</span>
+        <span className="font-display block text-4xl italic sm:text-5xl">Cal&rsquo;s Library</span>
       </button>
       <nav className="mt-4 flex items-center justify-center gap-3 text-[var(--ink-muted)]">
-        {NAV.map((item, i) => {
+        {[...NAV, ...(editing ? [{ href: "/add", label: "Add" }] : [])].map((item, i) => {
           const active =
             item.href === "/"
               ? pathname === "/" || pathname.startsWith("/book")

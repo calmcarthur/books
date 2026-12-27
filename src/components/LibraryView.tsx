@@ -10,20 +10,23 @@ import {
   STATUS_LABEL,
   STATUS_ORDER,
   authorSlug,
+  formatRating,
   splitAuthors,
   todayISO,
 } from "@/lib/constants";
 import type { Book, Ownership, Status } from "@/lib/types";
 import { BookCover } from "./BookCover";
-import { BookForm } from "./BookForm";
 import { ChapterHeading, Stars, StatusMark, seriesLabel, yearLabel } from "./bits";
 import { useEditMode } from "./EditMode";
 
+export type Shelf = Status | "all" | "buy";
+
 export type InitialFilters = {
   q: string;
-  status: Status | "all";
+  status: Shelf;
   genre: string;
   tags: string[];
+  ownership: Ownership[];
   view: "grid" | "list";
 };
 
@@ -99,6 +102,11 @@ function groupBooks(books: Book[], sort: Sort): Group[] | null {
     }
   } else if (sort === "series") {
     for (const b of books) push(b.series!, b.series!, b);
+  } else if (sort === "rating") {
+    for (const b of books) {
+      const label = b.rating ? `${formatRating(b.rating)} ★` : "Unrated";
+      push(label, label, b);
+    }
   } else if (sort === "author") {
     for (const b of books) {
       const letter = (surname(b.authors)[0] ?? "#").toUpperCase();
@@ -111,23 +119,21 @@ function groupBooks(books: Book[], sort: Sort): Group[] | null {
 }
 
 export function LibraryView({ books, initial }: { books: Book[]; initial: InitialFilters }) {
-  const router = useRouter();
   const { editing } = useEditMode();
 
   const [q, setQ] = useState(initial.q);
-  const [status, setStatus] = useState<Status | "all">(initial.status);
+  const [status, setStatus] = useState<Shelf>(initial.status);
   const [genre, setGenre] = useState(initial.genre);
   const [tags, setTags] = useState<string[]>(initial.tags);
-  const [ownership, setOwnership] = useState<Ownership[]>([]);
+  const [ownership, setOwnership] = useState<Ownership[]>(initial.ownership);
   const [classicOnly, setClassicOnly] = useState(false);
   const [year, setYear] = useState("");
   const [minRating, setMinRating] = useState(0);
   const [chosenSort, setChosenSort] = useState<Sort | null>(null);
   const [view, setView] = useState<"grid" | "list">(initial.view);
   const [filtersOpen, setFiltersOpen] = useState(false);
-  const [adding, setAdding] = useState(false);
 
-  const sort: Sort = chosenSort ?? (status === "read" ? "recent" : status === "all" ? "shelf" : "title");
+  const sort: Sort = chosenSort ?? "author";
 
   useEffect(() => {
     const params = new URLSearchParams();
@@ -135,10 +141,11 @@ export function LibraryView({ books, initial }: { books: Book[]; initial: Initia
     if (status !== "all") params.set("status", status);
     if (genre) params.set("genre", genre);
     if (tags.length) params.set("tag", tags.join(","));
+    if (ownership.length) params.set("own", ownership.join(","));
     if (view === "list") params.set("view", "list");
     const qs = params.toString();
     window.history.replaceState(null, "", qs ? `/?${qs}` : "/");
-  }, [q, status, genre, tags, view]);
+  }, [q, status, genre, tags, ownership, view]);
 
   const genres = useMemo(
     () => [...new Set(books.map((b) => b.genre).filter((g): g is string => Boolean(g)))].sort(),
@@ -175,12 +182,21 @@ export function LibraryView({ books, initial }: { books: Book[]; initial: Initia
   const counts = useMemo(() => {
     const c: Record<string, number> = { all: filtered.length };
     for (const s of STATUS_ORDER) c[s] = 0;
-    for (const b of filtered) c[b.status]++;
+    c.buy = 0;
+    for (const b of filtered) {
+      c[b.status]++;
+      if (b.ownership === "want_to_buy") c.buy++;
+    }
     return c;
   }, [filtered]);
 
   const shown = useMemo(() => {
-    const list = status === "all" ? filtered : filtered.filter((b) => b.status === status);
+    const list =
+      status === "all"
+        ? filtered
+        : status === "buy"
+          ? filtered.filter((b) => b.ownership === "want_to_buy")
+          : filtered.filter((b) => b.status === status);
     return sortBooks(list, sort);
   }, [filtered, status, sort]);
 
@@ -243,7 +259,7 @@ export function LibraryView({ books, initial }: { books: Book[]; initial: Initia
         </div>
 
         <div className="no-scrollbar mt-3 flex items-center gap-4 overflow-x-auto border-b border-[var(--rule)] text-[var(--ink-muted)]">
-          {(["all", ...STATUS_ORDER] as const).map((s) => (
+          {(["all", ...STATUS_ORDER, "buy"] as const).map((s) => (
             <button
               key={s}
               type="button"
@@ -252,7 +268,7 @@ export function LibraryView({ books, initial }: { books: Book[]; initial: Initia
                 status === s ? "border-[var(--accent)] text-[var(--ink)]" : "border-transparent hover:text-[var(--ink)]"
               }`}
             >
-              {s === "all" ? "All" : STATUS_LABEL[s]}
+              {s === "all" ? "All" : s === "buy" ? "Want to buy" : STATUS_LABEL[s]}
               <span className="ml-1 text-xs text-[var(--ink-faint)] tabular-nums">{counts[s]}</span>
             </button>
           ))}
@@ -314,28 +330,15 @@ export function LibraryView({ books, initial }: { books: Book[]; initial: Initia
         />
       )}
 
-      <Results key={resultKey} groups={groups} books={shown} view={view} editing={editing} showStatus={status === "all"} />
+      <Results key={resultKey} groups={groups} books={shown} view={view} editing={editing} showStatus={status === "all" || status === "buy"} />
 
       {editing && (
-        <button
-          type="button"
-          onClick={() => setAdding(true)}
+        <Link
+          href="/add"
           className="btn btn-primary fixed right-5 bottom-5 z-40 rounded-full px-5 py-3 shadow-lg"
         >
-          + Add a book
-        </button>
-      )}
-
-      {adding && (
-        <BookForm
-          genres={genres}
-          allTags={allTags}
-          onClose={() => setAdding(false)}
-          onSaved={() => {
-            setAdding(false);
-            router.refresh();
-          }}
-        />
+          + Add books
+        </Link>
       )}
     </div>
   );

@@ -56,6 +56,19 @@ export type BookInput = {
   tags: string[];
 };
 
+export type ScanCandidate = {
+  guess: {
+    title: string;
+    authors: string;
+    genre: string | null;
+    series: string | null;
+    seriesNumber: number | null;
+    isClassic: boolean;
+  };
+  match: LookupResult | null;
+  existingId: string | null;
+};
+
 export type LookupResult = {
   source: "openlibrary" | "google";
   title: string;
@@ -67,4 +80,7 @@ export type LookupResult = {
   pages: number | null;
   firstPublished: number | null;
   description: string | null;
+  genre: string | null;
+  series: string | null;
+  seriesNumber: number | null;
 };

@@ -38,6 +38,7 @@ TITLE_FIXES = {
     "Uncle Toms Cabin": "Uncle Tom's Cabin",
     "The Hitchhikers Guide to the Galaxy": "The Hitchhiker's Guide to the Galaxy",
     "Children of Hurin": "The Children of Húrin",
+    "Y": "The Three-Body Problem",
     "Freezing Order: A True Story of Russian Money Laundering, Murder,and Surviving Vladimir Putin's Wrath":
         "Freezing Order: A True Story of Russian Money Laundering, Murder, and Surviving Vladimir Putin's Wrath",
 }

@@ -12,6 +12,7 @@ import {
 } from "@/lib/constants";
 import type { BookDetail, BookInput, LookupResult, Status } from "@/lib/types";
 import { BookCover } from "./BookCover";
+import { CoverPicker } from "./CoverPicker";
 import { Stars } from "./bits";
 
 const EMPTY: BookInput = {
@@ -44,19 +45,43 @@ function toForm(book?: BookDetail): BookInput {
   return rest;
 }
 
+function lookupFields(r: LookupResult): Partial<BookInput> {
+  return {
+    title: r.title,
+    coverId: r.coverId,
+    coverUrl: r.coverUrl,
+    olWorkKey: r.olWorkKey,
+    isbn: r.isbn,
+    pages: r.pages,
+    firstPublished: r.firstPublished,
+    description: r.description,
+    ...(r.authors ? { authors: r.authors } : {}),
+    ...(r.genre ? { genre: r.genre } : {}),
+    ...(r.series ? { series: r.series, seriesNumber: r.seriesNumber } : {}),
+  };
+}
+
+type Guess = { genre: string | null; series: string | null; seriesNumber: number | null; isClassic: boolean };
+
 type Props = {
   book?: BookDetail;
+  /** Prefill a new book from a search result. */
+  fromLookup?: LookupResult;
+  initialTitle?: string;
   genres: string[];
   allTags: string[];
   onClose: () => void;
   onSaved: (book: BookDetail) => void;
 };
 
-export function BookForm({ book, genres, allTags, onClose, onSaved }: Props) {
-  const [form, setForm] = useState<BookInput>(() => toForm(book));
+export function BookForm({ book, fromLookup, initialTitle, genres, allTags, onClose, onSaved }: Props) {
+  const [form, setForm] = useState<BookInput>(() =>
+    book ? toForm(book) : { ...EMPTY, ...(fromLookup ? lookupFields(fromLookup) : { title: initialTitle ?? "" }) },
+  );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [showLookup, setShowLookup] = useState(!book);
+  const [showLookup, setShowLookup] = useState(!book && !fromLookup && initialTitle == null);
+  const [guessing, setGuessing] = useState(Boolean(fromLookup && !fromLookup.genre));
   const [pickingCover, setPickingCover] = useState(false);
 
   const set = <K extends keyof BookInput>(key: K, value: BookInput[K]) =>
@@ -72,30 +97,56 @@ export function BookForm({ book, genres, allTags, onClose, onSaved }: Props) {
     });
   }
 
-  async function applyLookup(r: LookupResult) {
-    setForm((f) => ({
-      ...f,
-      title: r.title,
-      authors: r.authors || f.authors,
-      coverId: r.coverId,
-      coverUrl: r.coverUrl,
-      olWorkKey: r.olWorkKey,
-      isbn: r.isbn,
-      pages: r.pages,
-      firstPublished: r.firstPublished,
-      description: r.description,
-    }));
-    setShowLookup(false);
+  async function fillDetails(r: LookupResult) {
+    const tasks: Promise<void>[] = [];
     if (r.olWorkKey && !r.description) {
-      try {
-        const { description } = await apiFetch<{ description: string | null }>(
-          `/api/lookup?work=${r.olWorkKey}`,
-        );
-        if (description) setForm((f) => (f.olWorkKey === r.olWorkKey ? { ...f, description } : f));
-      } catch {
-        // description is optional
-      }
+      tasks.push(
+        apiFetch<{ description: string | null }>(`/api/lookup?work=${r.olWorkKey}`)
+          .then(({ description }) => {
+            if (description) setForm((f) => (f.olWorkKey === r.olWorkKey ? { ...f, description } : f));
+          })
+          .catch(() => {}),
+      );
     }
+    if (!book && !r.genre) {
+      tasks.push(
+        apiFetch<{ book: Guess | null }>("/api/classify", {
+          method: "POST",
+          body: JSON.stringify({ title: r.title, authors: r.authors }),
+        })
+          .then(({ book: g }) => {
+            if (!g) return;
+            setForm((f) =>
+              f.title !== r.title
+                ? f
+                : {
+                    ...f,
+                    genre: f.genre ?? g.genre,
+                    series: f.series ?? g.series,
+                    seriesNumber: f.seriesNumber ?? g.seriesNumber,
+                    isClassic: f.isClassic || g.isClassic,
+                  },
+            );
+          })
+          .catch(() => {}),
+      );
+    }
+    await Promise.all(tasks);
+    setGuessing(false);
+  }
+
+  useEffect(() => {
+    // State updates in fillDetails only happen once its requests resolve.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (fromLookup) void fillDetails(fromLookup);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function applyLookup(r: LookupResult) {
+    setForm((f) => ({ ...f, ...lookupFields(r) }));
+    setShowLookup(false);
+    setGuessing(!book && !r.genre);
+    void fillDetails(r);
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -149,15 +200,13 @@ export function BookForm({ book, genres, allTags, onClose, onSaved }: Props) {
           <div className="grid gap-5 sm:grid-cols-[120px_1fr]">
             <div className="mx-auto w-28 sm:w-full">
               <BookCover book={{ ...form, title: form.title || "Untitled", authors: form.authors || "" }} />
-              {form.olWorkKey && (
-                <button
-                  type="button"
-                  onClick={() => setPickingCover(true)}
-                  className="link mt-2 block w-full text-center text-xs text-[var(--ink-muted)]"
-                >
-                  Choose another cover
-                </button>
-              )}
+              <button
+                type="button"
+                onClick={() => setPickingCover(true)}
+                className="link mt-2 block w-full text-center text-xs text-[var(--ink-muted)]"
+              >
+                {form.coverId || form.coverUrl ? "Change cover" : "Add a cover"}
+              </button>
             </div>
 
             <div className="grid gap-3">
@@ -190,7 +239,7 @@ export function BookForm({ book, genres, allTags, onClose, onSaved }: Props) {
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2">
             <div>
-              <label className="label">Genre</label>
+              <label className="label">Genre{guessing && <span className="ml-2 normal-case italic">guessing…</span>}</label>
               <input
                 className="field"
                 list="genre-options"
@@ -277,7 +326,7 @@ export function BookForm({ book, genres, allTags, onClose, onSaved }: Props) {
               className="field min-h-24"
               value={form.notes ?? ""}
               onChange={(e) => set("notes", e.target.value || null)}
-              placeholder="Marginalia…"
+              placeholder="Thoughts, quotes, who lent it to you…"
             />
           </div>
 
@@ -302,12 +351,14 @@ export function BookForm({ book, genres, allTags, onClose, onSaved }: Props) {
         </div>
       </form>
 
-      {pickingCover && form.olWorkKey && (
+      {pickingCover && (
         <CoverPicker
+          title={form.title}
+          authors={form.authors}
           workKey={form.olWorkKey}
           onClose={() => setPickingCover(false)}
-          onPick={(coverId) => {
-            setForm((f) => ({ ...f, coverId, coverUrl: null }));
+          onPick={(choice) => {
+            setForm((f) => ({ ...f, ...choice }));
             setPickingCover(false);
           }}
         />
@@ -485,43 +536,6 @@ function TagInput({
           ))}
         </div>
       )}
-    </div>
-  );
-}
-
-function CoverPicker({
-  workKey,
-  onPick,
-  onClose,
-}: {
-  workKey: string;
-  onPick: (coverId: number) => void;
-  onClose: () => void;
-}) {
-  const [covers, setCovers] = useState<number[] | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    apiFetch<{ coverIds: number[] }>(`/api/lookup/covers?work=${workKey}`)
-      .then((d) => setCovers(d.coverIds))
-      .catch((e) => setError(e instanceof Error ? e.message : "Could not load covers"));
-  }, [workKey]);
-
-  return (
-    <div className="fixed inset-0 z-[80] flex items-center justify-center bg-[var(--ink)]/40 p-4" onClick={onClose}>
-      <div className="paper-card max-h-[85dvh] w-full max-w-xl overflow-y-auto p-5" onClick={(e) => e.stopPropagation()}>
-        <h3 className="font-display text-xl">Choose a cover</h3>
-        {error && <p className="mt-3 text-sm text-[var(--danger)]">{error}</p>}
-        {!covers && !error && <p className="mt-3 text-sm text-[var(--ink-faint)] italic">Fetching editions…</p>}
-        {covers?.length === 0 && <p className="mt-3 text-sm text-[var(--ink-faint)] italic">No other covers.</p>}
-        <div className="mt-4 grid grid-cols-3 gap-3 sm:grid-cols-5">
-          {covers?.map((id) => (
-            <button key={id} type="button" onClick={() => onPick(id)} className="transition-transform hover:-translate-y-0.5">
-              <BookCover book={{ title: "", authors: "", coverId: id, coverUrl: null }} size="M" />
-            </button>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }

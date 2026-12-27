@@ -19,7 +19,7 @@ const body = EB_Garamond({
 });
 
 export const metadata: Metadata = {
-  title: { default: "The Library", template: "%s · The Library" },
+  title: { default: "Cal’s Library", template: "%s · Cal’s Library" },
   description: "A catalogue of books read, owned, and waiting on the shelf.",
 };
 

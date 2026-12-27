@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server";
 import { searchGoogleBooks } from "@/lib/googlebooks";
 import { fetchDescription, searchOpenLibrary } from "@/lib/openlibrary.mjs";
+import { listBooks } from "@/lib/db";
 import { requireEditPin } from "@/lib/pin-server";
+import { suggestFromLibrary } from "@/lib/suggest";
 import type { LookupResult } from "@/lib/types";
 
 export const dynamic = "force-dynamic";
+
+const STUDY_GUIDE = /^(summary|study guide|sparknotes|cliffsnotes|workbook)\b|\b(summary|analysis) of\b/i;
 
 /**
  * GET ?q=free text  → candidates for the add form.
@@ -27,16 +31,17 @@ export async function GET(request: Request) {
   const q = params.get("q")?.trim();
   if (!q || q.length < 2) return NextResponse.json({ results: [] });
 
-  const [ol, google] = await Promise.all([
+  const [ol, google, library] = await Promise.all([
     searchOpenLibrary({ q, limit: 8 }).catch(() => []),
     searchGoogleBooks(q).catch(() => []),
+    listBooks(),
   ]);
-  const results: LookupResult[] = [...ol];
+  const results: LookupResult[] = ol.filter((r) => !STUDY_GUIDE.test(r.title));
   for (const g of google) {
     const dupe = results.some(
       (r) => r.title.toLowerCase() === g.title.toLowerCase() && r.coverId,
     );
     if (!dupe) results.push(g);
   }
-  return NextResponse.json({ results: results.slice(0, 12) });
+  return NextResponse.json({ results: results.slice(0, 12).map((r) => suggestFromLibrary(r, library)) });
 }

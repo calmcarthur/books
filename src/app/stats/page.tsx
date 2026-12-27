@@ -104,10 +104,10 @@ export default async function StatsPage() {
 
       <div className="mt-10 grid grid-cols-2 gap-y-8 sm:grid-cols-4">
         <Figure value={read.length} label="Read in a lifetime" href="/?status=read" />
-        <Figure value={books.filter((b) => b.ownership === "owned").length} label="In the library" />
+        <Figure value={books.filter((b) => b.ownership === "owned").length} label="In the library" href="/?own=owned" />
         <Figure value={by("reading").length} label="Reading now" href="/?status=reading" />
         <Figure value={want.length} label="Waiting to be read" href="/?status=want" />
-        <Figure value={books.filter((b) => b.ownership === "want_to_buy").length} label="Wanting to buy" />
+        <Figure value={books.filter((b) => b.ownership === "want_to_buy").length} label="Wanting to buy" href="/?status=buy" />
         <Figure value={books.length} label="Catalogued" href="/" />
         <Figure value={by("dnf").length} label="Did not finish" href="/?status=dnf" />
         <Figure value={by("wont").length} label="Won't read" href="/?status=wont" />

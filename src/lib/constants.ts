@@ -56,3 +56,18 @@ export function todayISO(): string {
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
+
+/** 4.5 → "4½" */
+export function formatRating(r: number): string {
+  return Number.isInteger(r) ? String(r) : `${Math.floor(r)}½`;
+}
+
+/** Loose key for spotting a title that is already in the library. */
+export const titleKey = (t: string): string =>
+  t
+    .toLowerCase()
+    .normalize("NFKD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/\s*\([^)]*\)/g, "")
+    .replace(/^(the|a|an)\s+/, "")
+    .replace(/[^a-z0-9]/g, "");

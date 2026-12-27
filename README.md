@@ -1,4 +1,4 @@
-# The Library
+# Cal’s Library
 
 A public catalogue of every book read, owned, and waiting on the shelf — the web version of `books.xlsx`.
 
@@ -15,7 +15,7 @@ With `TURSO_*` set in `.env.local`, local dev reads and writes the real Turso da
 
 ## Editing
 
-Everything is public to read. To edit, **click "The Library" title five times** and enter the password (`BOOKS_EDIT_PIN`; defaults to `books` locally when unset). The password is checked server-side on every write via the `x-edit-pin` header — same model as Sally. "exit" under the nav locks it again.
+Everything is public to read. To edit, **click the "Cal’s Library" title five times** and enter the password (`BOOKS_EDIT_PIN`; defaults to `books` locally when unset). The password is checked server-side on every write via the `x-edit-pin` header — same model as Sally. "exit" under the nav locks it again.
 
 In edit mode:
 

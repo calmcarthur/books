@@ -38,6 +38,13 @@ export function toInput(book: BookDetail): BookInput {
  * Merge a (possibly partial) body over an existing book and validate the result.
  * Returns an error message string when invalid.
  */
+function halfStars(v: unknown): number | null {
+  if (v == null || v === "") return null;
+  const n = Number(v);
+  if (!Number.isFinite(n)) return null;
+  return Math.min(5, Math.max(1, Math.round(n * 2) / 2));
+}
+
 export function parseBookInput(
   body: Record<string, unknown>,
   base?: BookInput,
@@ -89,7 +96,7 @@ export function parseBookInput(
     yearRead,
     yearReadApprox,
     finishedOn,
-    rating: int(pick("rating"), 1, 5),
+    rating: halfStars(pick("rating")),
     notes: text(pick("notes"), 10000),
     coverId: int(pick("coverId"), 1, Number.MAX_SAFE_INTEGER),
     coverUrl: text(pick("coverUrl"), 1000),

@@ -8,6 +8,7 @@ import { OWNERSHIP_LABEL, authorSlug, splitAuthors } from "@/lib/constants";
 import type { Book, BookDetail } from "@/lib/types";
 import { BookCover } from "./BookCover";
 import { BookForm } from "./BookForm";
+import { CoverPicker } from "./CoverPicker";
 import { Stars, StatusMark, yearLabel } from "./bits";
 import { useEditMode } from "./EditMode";
 
@@ -23,6 +24,19 @@ export function BookDetailView({ book, related, genres, allTags }: Props) {
   const { editing } = useEditMode();
   const [editingForm, setEditingForm] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [pickingCover, setPickingCover] = useState(false);
+  const [rating, setRating] = useState(book.rating);
+
+  async function save(patch: Partial<BookDetail>, optimistic?: () => void) {
+    optimistic?.();
+    try {
+      await apiFetch(`/api/books/${book.id}`, { method: "PATCH", body: JSON.stringify(patch) });
+      router.refresh();
+    } catch (err) {
+      setRating(book.rating);
+      alert(err instanceof Error ? err.message : "Could not save.");
+    }
+  }
 
   async function handleDelete() {
     if (!confirm(`Remove “${book.title}” from the library?`)) return;
@@ -64,6 +78,15 @@ export function BookDetailView({ book, related, genres, allTags }: Props) {
       <div className="mt-6 grid gap-8 sm:grid-cols-[minmax(0,260px)_1fr] sm:gap-12">
         <div className="mx-auto w-44 sm:w-full">
           <BookCover book={book} size="L" />
+          {editing && (
+            <button
+              type="button"
+              onClick={() => setPickingCover(true)}
+              className="link mt-3 block w-full text-center text-sm text-[var(--ink-muted)]"
+            >
+              {book.coverId || book.coverUrl ? "Change cover" : "Add a cover"}
+            </button>
+          )}
         </div>
 
         <div className="min-w-0">
@@ -87,10 +110,16 @@ export function BookDetailView({ book, related, genres, allTags }: Props) {
               </span>
             ))}
           </p>
-          {book.rating && (
+          {editing ? (
             <div className="mt-3">
-              <Stars value={book.rating} size="text-xl" />
+              <Stars value={rating} onChange={(v) => save({ rating: v }, () => setRating(v))} />
             </div>
+          ) : (
+            book.rating && (
+              <div className="mt-3">
+                <Stars value={book.rating} size="text-xl" />
+              </div>
+            )
           )}
 
           <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-1.5 border-y border-[var(--rule)] py-4">
@@ -114,7 +143,7 @@ export function BookDetailView({ book, related, genres, allTags }: Props) {
 
           {book.notes && (
             <section className="mt-6">
-              <h2 className="smallcaps text-sm text-[var(--ink-faint)]">Marginalia</h2>
+              <h2 className="smallcaps text-sm text-[var(--ink-faint)]">Notes</h2>
               <p className="mt-1 border-l-2 border-[var(--accent)]/40 pl-4 text-lg whitespace-pre-line italic">
                 {book.notes}
               </p>
@@ -155,6 +184,19 @@ export function BookDetailView({ book, related, genres, allTags }: Props) {
             ))}
           </div>
         </section>
+      )}
+
+      {pickingCover && (
+        <CoverPicker
+          title={book.title}
+          authors={book.authors}
+          workKey={book.olWorkKey}
+          onClose={() => setPickingCover(false)}
+          onPick={(choice) => {
+            setPickingCover(false);
+            void save(choice);
+          }}
+        />
       )}
 
       {editingForm && (

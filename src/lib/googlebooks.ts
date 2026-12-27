@@ -1,4 +1,5 @@
 import type { LookupResult } from "./types";
+import { subjectsToGenre } from "./openlibrary.mjs";
 
 type Volume = {
   volumeInfo?: {
@@ -7,6 +8,7 @@ type Volume = {
     authors?: string[];
     publishedDate?: string;
     pageCount?: number;
+    categories?: string[];
     description?: string;
     imageLinks?: { thumbnail?: string; smallThumbnail?: string };
     industryIdentifiers?: { type: string; identifier: string }[];
@@ -46,6 +48,9 @@ export async function searchGoogleBooks(q: string, limit = 6): Promise<LookupRes
         pages: v.pageCount ?? null,
         firstPublished: Number.isFinite(year) ? year : null,
         description: v.description ?? null,
+        genre: subjectsToGenre(v.categories),
+        series: null,
+        seriesNumber: null,
       },
     ];
   });

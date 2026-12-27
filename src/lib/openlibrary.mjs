@@ -3,7 +3,7 @@
 const BASE = "https://openlibrary.org";
 const SEARCH_FIELDS =
   "key,title,author_name,cover_i,first_publish_year,number_of_pages_median,isbn," +
-  "editions,editions.cover_i,editions.language";
+  "editions,editions.cover_i,editions.language,subject,series_name,series_position";
 
 function userAgent() {
   const contact = process.env.OPENLIBRARY_CONTACT?.trim();
@@ -34,7 +34,8 @@ function pickIsbn(isbns) {
 /**
  * @typedef {{ source: "openlibrary", title: string, authors: string, coverId: number | null,
  *   coverUrl: null, olWorkKey: string | null, isbn: string | null, pages: number | null,
- *   firstPublished: number | null, description: null }} OlResult
+ *   firstPublished: number | null, description: null, genre: string | null,
+ *   series: string | null, seriesNumber: number | null }} OlResult
  */
 
 /**
@@ -62,7 +63,71 @@ function mapDoc(doc) {
     pages: doc.number_of_pages_median ?? null,
     firstPublished: doc.first_publish_year ?? null,
     description: null,
+    genre: subjectsToGenre(doc.subject),
+    ...pickSeries(doc),
   };
+}
+
+function pickSeries(doc) {
+  const fromSubject = (doc.subject ?? []).find((x) => /^series:/i.test(x))?.slice(7).trim();
+  const series = doc.series_name?.[0] ?? fromSubject ?? null;
+  const n = Number(doc.series_position?.[0]);
+  return { series, seriesNumber: series && Number.isFinite(n) && n > 0 ? n : null };
+}
+
+/**
+ * First matching rule wins; every genre here is one already used in the library.
+ * @type {[RegExp, string][]}
+ */
+const GENRE_RULES = [
+  [/young adult|teen/, "Young Adult Fiction"],
+  [/juvenile|children'?s (fiction|stories|books)|middle grade/, "Juvenile Fiction"],
+  [/science fiction|sci-fi|dystopia|space opera/, "Science Fiction"],
+  [/fantasy|magic/, "Fantasy"],
+  [/historical fiction|fiction, historical/, "Historical Fiction"],
+  [/detective|mystery|crime fiction|fiction, crime/, "Mystery"],
+  [/thriller|suspense|espionage/, "Thriller"],
+  [/romance|love stories/, "Romance"],
+  [/gothic|horror/, "Gothic"],
+  [/biography|autobiography|memoir/, "Biography & Autobiography"],
+  [/psychology|psychoanalysis/, "Psychology"],
+  [/philosophy|ethics|stoic/, "Philosophy"],
+  [/self-help|self-actualization|personal development|success|habit/, "Self-help"],
+  [/business|economics|management|finance|investing|entrepreneur/, "Business & Economics"],
+  [/humor|humour|comedy|satire/, "Comedy"],
+  [/adventure stories|adventure fiction/, "Adventure"],
+  [/physics|biology|astronomy|chemistry|mathematics|evolution|cosmology/, "Science"],
+  [/^fiction|fiction, general|literary fiction|novel/, "Fiction"],
+  [/history|non-fiction|nonfiction|science|essays/, "Learning"],
+];
+
+/**
+ * @param {string[] | undefined} subjects
+ * @returns {string | null}
+ */
+export function subjectsToGenre(subjects) {
+  if (!subjects?.length) return null;
+  const text = subjects
+    .filter((x) => !/^(nyt|series|franchise):/i.test(x))
+    .map((x) => x.toLowerCase().replace(/^genre:/, ""));
+  for (const [re, genre] of GENRE_RULES) {
+    if (text.some((x) => re.test(x))) return genre;
+  }
+  return null;
+}
+
+/**
+ * Use the library's spelling of a series when Open Library's is a near match
+ * ("Red Rising" → "Red Rising Trilogy").
+ * @param {string | null} name
+ * @param {string[]} existing
+ */
+export function alignSeries(name, existing) {
+  if (!name) return null;
+  const norm = (x) => x.toLowerCase().replace(/\b(the|series|trilogy|saga|duology|chronicles?|books?)\b/g, "").replace(/[^a-z0-9]/g, "");
+  const key = norm(name);
+  if (key.length < 4) return name;
+  return existing.find((e) => norm(e) === key) ?? existing.find((e) => norm(e).startsWith(key) || key.startsWith(norm(e))) ?? name;
 }
 
 /**
@@ -164,4 +229,22 @@ export function matchScore(result, title, authors) {
   const firstAuthor = lastName(String(authors).split(",")[0]);
   const a = firstAuthor && result.authors.toLowerCase().includes(firstAuthor) ? 1 : 0;
   return t * 0.7 + a * 0.3 + (result.coverId ? 0.02 : 0);
+}
+
+/**
+ * Best Open Library match for a known title/author, or null if nothing is close.
+ * Among near-equal candidates, one with a cover wins.
+ * @returns {Promise<OlResult | null>}
+ */
+export async function findBestMatch(title, authors) {
+  const clean = searchableTitle(title);
+  const author = String(authors).split(",")[0].trim();
+  let results = await searchOpenLibrary({ title: clean, author: author || undefined, limit: 8 }).catch(() => []);
+  if (!results.length) {
+    results = await searchOpenLibrary({ q: `${clean.split(":")[0]} ${author}`.trim(), limit: 8 }).catch(() => []);
+  }
+  const scored = results
+    .map((r) => ({ r, score: matchScore(r, title, authors) + (r.coverId ? 0.05 : 0) }))
+    .sort((a, b) => b.score - a.score);
+  return scored[0] && scored[0].score >= 0.5 ? scored[0].r : null;
 }
