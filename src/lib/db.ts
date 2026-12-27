@@ -2,7 +2,7 @@ import { createClient, type Client, type InValue } from "@libsql/client";
 import { mkdirSync } from "fs";
 import path from "path";
 import { nanoid } from "nanoid";
-import { SCHEMA_STATEMENTS, SCHEMA_VERSION } from "./schema.mjs";
+import { ADDED_COLUMNS, SCHEMA_STATEMENTS, SCHEMA_VERSION } from "./schema.mjs";
 import type { Book, BookDetail, BookInput, Tag } from "./types";
 
 let client: Client | null = null;
@@ -55,6 +55,12 @@ export async function ensureSchema() {
     // Turso remote may ignore PRAGMA — fine
   }
   await db.batch(SCHEMA_STATEMENTS, "write");
+  for (const [table, column, type] of ADDED_COLUMNS) {
+    const cols = await db.execute(`PRAGMA table_info(${table})`);
+    if (!cols.rows.some((c) => c.name === column)) {
+      await db.execute(`ALTER TABLE ${table} ADD COLUMN ${column} ${type}`);
+    }
+  }
   await db.execute({
     sql: `INSERT OR IGNORE INTO schema_meta (key, value) VALUES ('version', ?)`,
     args: [SCHEMA_VERSION],
@@ -89,6 +95,7 @@ function mapBook(row: Row, tags: string[]): Book {
     isbn: str(row.isbn),
     pages: num(row.pages),
     firstPublished: num(row.first_published),
+    copies: Math.max(1, Number(row.copies ?? 1) || 1),
     tags,
     createdAt: String(row.created_at),
     updatedAt: String(row.updated_at),
@@ -97,7 +104,7 @@ function mapBook(row: Row, tags: string[]): Book {
 
 const LIST_COLUMNS = `id, title, authors, status, ownership, is_classic, genre, series,
   series_number, year_read, year_read_approx, finished_on, rating, notes, cover_id,
-  cover_url, ol_work_key, isbn, pages, first_published, created_at, updated_at`;
+  cover_url, ol_work_key, isbn, pages, first_published, copies, created_at, updated_at`;
 
 async function tagsByBook(bookId?: string): Promise<Map<string, string[]>> {
   const res = await getDb().execute({
@@ -154,6 +161,7 @@ function bookArgs(input: BookInput): InValue[] {
     input.pages,
     input.firstPublished,
     input.description,
+    input.copies,
   ];
 }
 
@@ -180,9 +188,9 @@ export async function createBook(input: BookInput): Promise<BookDetail> {
   await getDb().execute({
     sql: `INSERT INTO books (title, authors, status, ownership, is_classic, genre, series,
       series_number, year_read, year_read_approx, finished_on, rating, notes, cover_id,
-      cover_url, ol_work_key, isbn, pages, first_published, description,
+      cover_url, ol_work_key, isbn, pages, first_published, description, copies,
       id, enriched_at, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
     args: [...bookArgs(input), id, input.olWorkKey ? now : null, now, now],
   });
   await setBookTags(id, input.tags);
@@ -195,7 +203,7 @@ export async function updateBook(id: string, input: BookInput): Promise<BookDeta
     sql: `UPDATE books SET title = ?, authors = ?, status = ?, ownership = ?, is_classic = ?,
       genre = ?, series = ?, series_number = ?, year_read = ?, year_read_approx = ?,
       finished_on = ?, rating = ?, notes = ?, cover_id = ?, cover_url = ?, ol_work_key = ?,
-      isbn = ?, pages = ?, first_published = ?, description = ?, updated_at = ?
+      isbn = ?, pages = ?, first_published = ?, description = ?, copies = ?, updated_at = ?
       WHERE id = ?`,
     args: [...bookArgs(input), new Date().toISOString(), id],
   });

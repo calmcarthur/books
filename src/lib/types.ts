@@ -22,6 +22,7 @@ export type Book = {
   isbn: string | null;
   pages: number | null;
   firstPublished: number | null;
+  copies: number;
   tags: string[];
   createdAt: string;
   updatedAt: string;
@@ -52,6 +53,7 @@ export type BookInput = {
   isbn: string | null;
   pages: number | null;
   firstPublished: number | null;
+  copies: number;
   description: string | null;
   tags: string[];
 };

@@ -54,7 +54,10 @@ export function BookDetailView({ book, related, genres, allTags }: Props) {
   const authors = splitAuthors(book.authors);
   const facts: [string, React.ReactNode][] = [];
   facts.push(["Status", <StatusMark key="s" status={book.status} />]);
-  facts.push(["Shelf", OWNERSHIP_LABEL[book.ownership]]);
+  facts.push([
+    "Shelf",
+    book.ownership === "owned" && book.copies > 1 ? `${OWNERSHIP_LABEL.owned} · ${book.copies} copies` : OWNERSHIP_LABEL[book.ownership],
+  ]);
   if (book.genre)
     facts.push([
       "Genre",

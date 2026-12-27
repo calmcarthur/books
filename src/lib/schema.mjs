@@ -1,5 +1,5 @@
 /** Shared by src/lib/db.ts and scripts/*.mjs so both create identical tables. */
-export const SCHEMA_VERSION = "2";
+export const SCHEMA_VERSION = "3";
 
 export const SCHEMA_STATEMENTS = [
   `CREATE TABLE IF NOT EXISTS books (
@@ -26,7 +26,8 @@ export const SCHEMA_STATEMENTS = [
     description TEXT,
     enriched_at TEXT,
     created_at TEXT NOT NULL,
-    updated_at TEXT NOT NULL
+    updated_at TEXT NOT NULL,
+    copies INTEGER NOT NULL DEFAULT 1
   )`,
   `CREATE TABLE IF NOT EXISTS tags (
     id TEXT PRIMARY KEY,
@@ -44,3 +45,6 @@ export const SCHEMA_STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS idx_books_status ON books(status)`,
   `CREATE INDEX IF NOT EXISTS idx_book_tags_tag ON book_tags(tag_id)`,
 ];
+
+/** Columns added after the first release, applied to existing databases on startup. */
+export const ADDED_COLUMNS = [["books", "copies", "INTEGER NOT NULL DEFAULT 1"]];

@@ -9,8 +9,8 @@ const db = createClient({
 });
 
 const version = (await db.execute("SELECT value FROM schema_meta WHERE key = 'version'")).rows[0]?.value;
-if (version === "2") {
-  console.log("Already on schema v2.");
+if (version !== "1") {
+  console.log("Already past schema v1.");
   process.exit(0);
 }
 

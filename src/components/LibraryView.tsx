@@ -501,6 +501,9 @@ function GridCard({ book, showStatus }: { book: Book; showStatus: boolean }) {
       <Link href={`/book/${book.id}`} className="mt-0.5 flex items-center gap-2 text-xs">
         {showStatus && <StatusMark status={book.status} />}
         <Stars value={book.rating} size="text-[0.7rem]" />
+        {book.ownership === "owned" && book.copies > 1 && (
+          <span className="text-[var(--ink-faint)]">{book.copies} copies</span>
+        )}
       </Link>
     </div>
   );
@@ -532,6 +535,7 @@ function ListRow({ book, editing, showStatus }: { book: Book; editing: boolean; 
     seriesLabel(book),
     book.genre,
     book.ownership !== "owned" ? OWNERSHIP_LABEL[book.ownership] : null,
+    book.ownership === "owned" && book.copies > 1 ? `${book.copies} copies` : null,
     book.isClassic ? "Classic" : null,
   ].filter(Boolean);
 

@@ -35,6 +35,7 @@ const EMPTY: BookInput = {
   isbn: null,
   pages: null,
   firstPublished: null,
+  copies: 1,
   description: null,
   tags: [],
 };
@@ -233,6 +234,29 @@ export function BookForm({ book, fromLookup, initialTitle, genres, allTags, onCl
                   value={form.ownership}
                   onChange={(v) => set("ownership", v as BookInput["ownership"])}
                 />
+                {form.ownership === "owned" && (
+                  <div className="mt-2 flex items-center gap-2 text-sm text-[var(--ink-muted)]">
+                    <span>Copies</span>
+                    <button
+                      type="button"
+                      className="chip"
+                      onClick={() => set("copies", Math.max(1, form.copies - 1))}
+                      disabled={form.copies <= 1}
+                      aria-label="One fewer copy"
+                    >
+                      −
+                    </button>
+                    <span className="w-6 text-center text-[var(--ink)] tabular-nums">{form.copies}</span>
+                    <button
+                      type="button"
+                      className="chip"
+                      onClick={() => set("copies", Math.min(99, form.copies + 1))}
+                      aria-label="One more copy"
+                    >
+                      +
+                    </button>
+                  </div>
+                )}
               </div>
             </div>
           </div>

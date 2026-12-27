@@ -104,6 +104,7 @@ export function parseBookInput(
     isbn: text(pick("isbn"), 20),
     pages: int(pick("pages"), 1, 100000),
     firstPublished: int(pick("firstPublished"), -3000, 2100),
+    copies: int(pick("copies"), 1, 99) ?? 1,
     description: text(pick("description"), 20000),
     tags,
   };
