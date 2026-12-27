@@ -5,12 +5,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { apiFetch } from "@/lib/api-client";
 import type { Book } from "@/lib/types";
 import { BookCover } from "./BookCover";
+import { TagInput } from "./BookForm";
 import { useEditMode } from "./EditMode";
 import { Stars } from "./Stars";
 
 const SKIPPED_KEY = "books_review_skipped";
 
-type Draft = { rating: number | null; notes: string };
+type Draft = { rating: number | null; notes: string; tags: string[] };
 type SaveState = "saving" | "saved" | "error";
 
 function readSkipped(): Set<string> {
@@ -25,7 +26,7 @@ function writeSkipped(ids: Set<string>) {
   localStorage.setItem(SKIPPED_KEY, JSON.stringify([...ids]));
 }
 
-export function ReviewQueue({ books }: { books: Book[] }) {
+export function ReviewQueue({ books, allTags }: { books: Book[]; allTags: string[] }) {
   const { editing, openUnlock } = useEditMode();
 
   if (!editing) {
@@ -39,10 +40,12 @@ export function ReviewQueue({ books }: { books: Book[] }) {
       </div>
     );
   }
-  return <Queue books={books} />;
+  return <Queue books={books} allTags={allTags} />;
 }
 
-function Queue({ books }: { books: Book[] }) {
+const fromBook = (b: Book): Draft => ({ rating: b.rating, notes: b.notes ?? "", tags: b.tags });
+
+function Queue({ books, allTags }: { books: Book[]; allTags: string[] }) {
   // Mounted only once edit mode is known on the client, so localStorage is safe here.
   const [order] = useState(() => {
     const skipped = readSkipped();
@@ -52,11 +55,11 @@ function Queue({ books }: { books: Book[] }) {
   const [drafts, setDrafts] = useState<Record<string, Draft>>({});
   const [saves, setSaves] = useState<Record<string, SaveState>>({});
   const notesRef = useRef<HTMLTextAreaElement>(null);
+  const tagsRef = useRef<HTMLInputElement>(null);
+  const nextRef = useRef(() => {});
 
   const book = order[pos] as Book | undefined;
-  const draft: Draft = book
-    ? (drafts[book.id] ?? { rating: book.rating, notes: book.notes ?? "" })
-    : { rating: null, notes: "" };
+  const draft: Draft = book ? (drafts[book.id] ?? fromBook(book)) : { rating: null, notes: "", tags: [] };
   const savedCount = Object.values(saves).filter((s) => s === "saved").length;
   const failed = order.filter((b) => saves[b.id] === "error");
 
@@ -65,7 +68,7 @@ function Queue({ books }: { books: Book[] }) {
       if (!book) return;
       setDrafts((d) => ({
         ...d,
-        [book.id]: { ...(d[book.id] ?? { rating: book.rating, notes: book.notes ?? "" }), ...patch },
+        [book.id]: { ...(d[book.id] ?? fromBook(book)), ...patch },
       }));
     },
     [book],
@@ -76,7 +79,7 @@ function Queue({ books }: { books: Book[] }) {
     try {
       await apiFetch(`/api/books/${b.id}`, {
         method: "PATCH",
-        body: JSON.stringify({ rating: d.rating, notes: d.notes.trim() || null }),
+        body: JSON.stringify({ rating: d.rating, notes: d.notes.trim() || null, tags: d.tags }),
       });
       setSaves((s) => ({ ...s, [b.id]: "saved" }));
       const skipped = readSkipped();
@@ -98,12 +101,18 @@ function Queue({ books }: { books: Book[] }) {
 
   const next = useCallback(() => {
     if (!book) return;
-    const changed = draft.rating !== book.rating || draft.notes.trim() !== (book.notes ?? "");
+    const changed =
+      draft.rating !== book.rating ||
+      draft.notes.trim() !== (book.notes ?? "") ||
+      draft.tags.join("\n") !== book.tags.join("\n");
     if (changed) save(book, draft);
     else if (saves[book.id] !== "saved") return skip();
     setPos((p) => p + 1);
-    notesRef.current?.blur();
+    (document.activeElement as HTMLElement | null)?.blur();
   }, [book, draft, save, saves, skip]);
+  useEffect(() => {
+    nextRef.current = next;
+  }, [next]);
 
   const back = useCallback(() => setPos((p) => Math.max(0, p - 1)), []);
 
@@ -113,7 +122,8 @@ function Queue({ books }: { books: Book[] }) {
       if (typing) {
         if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
           e.preventDefault();
-          next();
+          // Let a half-typed tag commit before saving.
+          setTimeout(() => nextRef.current());
         } else if (e.key === "Escape") {
           (e.target as HTMLElement).blur();
         }
@@ -128,6 +138,9 @@ function Queue({ books }: { books: Book[] }) {
       } else if (e.key === "n") {
         e.preventDefault();
         notesRef.current?.focus();
+      } else if (e.key === "t") {
+        e.preventDefault();
+        tagsRef.current?.focus();
       } else if (e.key === "Enter") {
         e.preventDefault();
         next();
@@ -216,6 +229,16 @@ function Queue({ books }: { books: Book[] }) {
             className="field mt-4 min-h-28"
           />
 
+          <div className="mt-3">
+            <TagInput
+              key={book.id}
+              value={draft.tags}
+              onChange={(tags) => setDraft({ tags })}
+              suggestions={allTags}
+              inputRef={tagsRef}
+            />
+          </div>
+
           <div className="mt-4 flex gap-2">
             <button type="button" onClick={back} disabled={pos === 0} className="btn">
               Back
@@ -241,8 +264,8 @@ function Queue({ books }: { books: Book[] }) {
       )}
 
       <p className="mt-4 hidden text-center text-sm text-[var(--ink-faint)] sm:block">
-        <Kbd>1</Kbd>–<Kbd>5</Kbd> stars · <Kbd>H</Kbd> half · <Kbd>0</Kbd> clear · <Kbd>N</Kbd> notes ·{" "}
-        <Kbd>Enter</Kbd> save &amp; next (<Kbd>⌘ Enter</Kbd> in notes) · <Kbd>S</Kbd> skip · <Kbd>←</Kbd> back
+        <Kbd>1</Kbd>–<Kbd>5</Kbd> stars · <Kbd>H</Kbd> half · <Kbd>0</Kbd> clear · <Kbd>N</Kbd> notes · <Kbd>T</Kbd> tags ·{" "}
+        <Kbd>Enter</Kbd> save &amp; next (<Kbd>⌘ Enter</Kbd> while typing) · <Kbd>S</Kbd> skip · <Kbd>←</Kbd> back
       </p>
     </div>
   );

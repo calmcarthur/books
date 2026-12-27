@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, KeyboardEvent, useEffect, useRef, useState } from "react";
+import { FormEvent, KeyboardEvent, Ref, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { apiFetch } from "@/lib/api-client";
 import {
@@ -493,14 +493,16 @@ function Lookup({
   );
 }
 
-function TagInput({
+export function TagInput({
   value,
   onChange,
   suggestions,
+  inputRef,
 }: {
   value: string[];
   onChange: (tags: string[]) => void;
   suggestions: string[];
+  inputRef?: Ref<HTMLInputElement>;
 }) {
   const [draft, setDraft] = useState("");
 
@@ -538,6 +540,7 @@ function TagInput({
           </span>
         ))}
         <input
+          ref={inputRef}
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={onKeyDown}

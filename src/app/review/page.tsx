@@ -25,5 +25,6 @@ export default async function ReviewPage() {
   const queue = books
     .filter((b) => (b.status === "read" || b.status === "dnf") && b.rating === null)
     .sort(byRecency);
-  return <ReviewQueue books={queue} />;
+  const allTags = [...new Set(books.flatMap((b) => b.tags))].sort();
+  return <ReviewQueue books={queue} allTags={allTags} />;
 }
